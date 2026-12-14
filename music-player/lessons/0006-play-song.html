@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 6 แปลงไฟล์เพลงเป็นข้อมูลในโค้ด แล้วให้ ESP32 เล่นผ่านแอมป์ MAX98357A">
+  <title>บทที่ 6 · เล่นไฟล์เพลง</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>เล่นไฟล์เพลง</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 6 · ประมาณ 20 นาที</p>
+    <p class="lede">บทที่แล้ว ESP32 <em>คำนวณ</em>เสียงบี๊บขึ้นเอง บทนี้เราจะเก็บ<strong>เพลงจริง</strong>ไว้ในหน่วยความจำของ ESP32 แล้วเล่นออกลำโพง <strong>ไม่ต้องต่อสายเพิ่ม</strong> วงจรเดิมจากบทที่ 5 ใช้ได้เลย</p>
+  </header>
+
+  <section class="section" aria-labelledby="idea">
+    <h2 id="idea">1. เพลงเดินทางอย่างไร</h2>
+    <figure class="wire-diagram"><pre aria-label="ไฟล์เพลงถูกแปลงเป็น song.h แล้วอัปโหลดไปเก็บในหน่วยความจำ ESP32 และส่งออกทาง I2S ไปแอมป์และลำโพง">บน Mac                                       บน ESP32
+ไฟล์เพลง (.mp3 .m4a .wav)
+   │  สคริปต์ make_song_header.py
+   ▼
+song.h  = ตัวเลขเสียงเรียงกัน ─ Upload ─>  หน่วยความจำแฟลช 4 MB
+                                              │  play-song.ino อ่านทีละช่วง
+                                              ▼
+                                   D25/D26/D27 ─ I2S ─> แอมป์ ─> ลำโพง</pre>
+      <figcaption>เสียงดิจิทัลคือ “ตัวเลขความดัง” เรียงกันหลายพันตัวต่อวินาที สคริปต์แปลงไฟล์เพลงให้เป็นตัวเลขชุดนั้น</figcaption></figure>
+    <dl class="terms">
+      <div><dt>16000 ครั้ง/วินาที</dt><dd>เราเก็บความดังของเสียง 16,000 ครั้งต่อวินาที (sample rate) ชัดพอสำหรับลำโพงตัวเล็ก</dd></div>
+      <div><dt>32 KB ต่อวินาที</dt><dd>ตัวเลขแต่ละตัวใช้ 2 ไบต์ ดังนั้นเพลง 1 วินาทีกินที่ 32 KB</dd></div>
+      <div><dt>ข้อจำกัด</dt><dd>ค่าปกติของ Arduino IDE เหลือที่สำหรับเพลงประมาณ <strong>25 วินาที</strong> ถ้าเปลี่ยน Partition Scheme เป็น <strong>Huge APP</strong> จะได้ประมาณ <strong>80 วินาที</strong> เพลงเต็มเพลงต้องใช้ SD card ซึ่งเป็นบทหลัง</dd></div>
+    </dl>
+  </section>
+
+  <section class="section panel" aria-labelledby="demo">
+    <h2 id="demo">2. ลองเพลงตัวอย่างก่อน</h2>
+    <p>ผมใส่เพลงตัวอย่าง “Twinkle Twinkle Little Star” ยาว 6 วินาทีไว้ใน <code>song.h</code> แล้ว เพื่อให้ทดสอบได้ทันที</p>
+    <ol class="steps">
+      <li>ใน Arduino IDE เลือก <strong>File → Open</strong> แล้วเปิด <a href="../code/play-song/play-song.ino"><code>music-player/code/play-song/play-song.ino</code></a> จะเห็นสองแท็บ: <code>play-song.ino</code> กับ <code>song.h</code></li>
+      <li>เช็กว่าบอร์ดเป็น <strong>ESP32 Dev Module</strong> และพอร์ตเป็นพอร์ตเดิมที่บทที่ 5 ใช้ได้</li>
+      <li>กด <strong>Upload</strong> รอจนเสร็จ ควรได้ยินเพลงสั้น ๆ แล้วเงียบ 2 วินาที แล้วเล่นซ้ำ</li>
+    </ol>
+    <p class="small">ไม่ต้องเปิดแท็บ <code>song.h</code> ดู ข้างในเป็นตัวเลขหลายแสนตัว ไฟล์ใหญ่จนโปรแกรมอาจช้า</p>
+  </section>
+
+  <section class="section" aria-labelledby="mine">
+    <h2 id="mine">3. ใส่เพลงของคุณเอง</h2>
+    <ol class="steps">
+      <li>เตรียมไฟล์เพลง (.mp3, .m4a หรือ .wav) ไว้ เช่นในโฟลเดอร์ Downloads</li>
+      <li>เปิดแอป <strong>Terminal</strong> แล้วพิมพ์ทีละบรรทัด (เปลี่ยน <code>my-song.mp3</code> เป็นชื่อไฟล์ของคุณ):
+        <figure class="wire-diagram"><pre>cd ~/workspace/esp-32/music-player/tools
+python3 make_song_header.py ~/Downloads/my-song.mp3</pre>
+          <figcaption>สคริปต์ตัดเพลง 20 วินาทีแรก แล้วเขียนทับ <code>song.h</code> ในโฟลเดอร์ play-song และบอกความยาวกับขนาดที่ได้</figcaption></figure></li>
+      <li>กลับไป Arduino IDE <strong>ปิด</strong>หน้าต่าง play-song แล้ว<strong>เปิดใหม่</strong> เพื่อให้โหลด <code>song.h</code> ตัวใหม่ จากนั้นกด Upload</li>
+    </ol>
+    <p><strong>อยากได้ยาวกว่า 20 วินาที:</strong> ใส่ <code>--seconds 60</code> ท้ายคำสั่ง แล้วใน Arduino IDE เลือก <strong>Tools → Partition Scheme → Huge APP (3MB No OTA/1MB SPIFFS)</strong> ก่อนกด Upload ถ้าสคริปต์ขึ้นคำว่า <code>WARNING</code> แปลว่าต้องเปลี่ยนตัวเลือกนี้</p>
+    <p class="small">ไฟล์เพลงที่ซื้อจาก Apple Music หรือมีระบบป้องกันการคัดลอก (DRM) จะแปลงไม่ได้ ให้ใช้ไฟล์ mp3 หรือ wav ทั่วไป</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="code">
+    <h2 id="code">4. อ่านโค้ดส่วนสำคัญ</h2>
+    <dl class="terms">
+      <div><dt><code>#include "song.h"</code></dt><dd>ดึงตัวเลขเพลง (<code>song[]</code>), ความยาว (<code>SONG_SAMPLES</code>) และอัตรา (<code>SONG_RATE</code>) เข้ามาในโค้ด</dd></div>
+      <div><dt><code>VOLUME_PERCENT = 20</code></dt><dd>ความดัง 0–100 เริ่มที่ 20 เพราะยังใช้ไฟจาก USB</dd></div>
+      <div><dt><code>playSong()</code></dt><dd>หยิบตัวเลขเพลงทีละ 256 ตัว ลดความดัง ทำเป็นซ้าย+ขวา แล้วส่งออก I2S จนหมดเพลง</dd></div>
+      <div><dt><code>delay(2000)</code></dt><dd>เงียบ 2 วินาที แล้ว <code>loop()</code> เล่นเพลงซ้ำ</dd></div>
+    </dl>
+  </section>
+
+  <section class="section" aria-labelledby="trouble">
+    <h2 id="trouble">5. ถ้ามีปัญหา</h2>
+    <dl class="terms">
+      <div><dt>ขึ้น “Sketch too big”</dt><dd>เพลงยาวเกินที่ว่าง ให้เลือก Partition Scheme เป็น <strong>Huge APP</strong> หรือแปลงใหม่โดยใส่ <code>--seconds</code> น้อยลง</dd></div>
+      <div><dt>ยังได้ยินเพลงเก่า</dt><dd>Arduino IDE ยังถือ <code>song.h</code> ตัวเดิมไว้ ให้ปิดแล้วเปิด sketch ใหม่ก่อน Upload</dd></div>
+      <div><dt>เสียงแตก หรือบอร์ดรีสตาร์ต</dt><dd>ลด <code>VOLUME_PERCENT</code> เป็น 10 แล้ว Upload ใหม่</dd></div>
+      <div><dt>คอมไพล์นานมาก</dt><dd>เป็นปกติ <code>song.h</code> ใหญ่ เพลง 20 วินาทีอาจใช้เวลา 1–2 นาที</dd></div>
+      <div><dt>Terminal ขึ้น <code>afconvert</code> error</dt><dd>ตรวจชื่อไฟล์และตำแหน่ง ถ้าชื่อมีเว้นวรรค ให้ใส่เครื่องหมายคำพูดครอบ เช่น <code>"~/Downloads/my song.mp3"</code> หรือลากไฟล์ใส่หน้าต่าง Terminal แทนการพิมพ์</dd></div>
+    </dl>
+  </section>
+
+  <section class="section" aria-labelledby="recall">
+    <h2 id="recall">ทวนความจำ</h2>
+    <details><summary>เพลง 10 วินาทีกินที่เท่าไร?</summary><p>10 × 32 KB = <strong>320 KB</strong></p></details>
+    <details><summary>ทำไมเพลงเต็มเพลงยังเล่นไม่ได้?</summary><p>หน่วยความจำแฟลช 4 MB มีที่ว่างสำหรับเพลงแค่ราว 25–80 วินาที เพลงยาวต้องเก็บใน SD card</p></details>
+    <details><summary>เปลี่ยนเพลงแล้ว ต้องแก้ <code>play-song.ino</code> ไหม?</summary><p><strong>ไม่ต้อง</strong> สคริปต์เขียน <code>song.h</code> ใหม่ให้ แค่เปิด sketch ใหม่แล้ว Upload</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> ได้ยินเพลงตัวอย่าง แล้วเปลี่ยนเป็นเพลงที่คุณเลือกเองและได้ยินจากลำโพง</p>
+    <p>ติดตรงไหน ส่งรูปหน้าจอหรือข้อความใน Terminal/Output มาได้เลยครับ</p>
+  </section>
+  <footer><a href="0005-test-tone.html">← บทที่ 5</a> · <a href="0007-play-pause-button.html">บทที่ 7 →</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

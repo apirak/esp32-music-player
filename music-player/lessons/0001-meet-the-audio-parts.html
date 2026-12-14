@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lesson 1: identify the real parts in an ESP32 music player and trace the path from digital audio to sound.">
+  <title>Lesson 1 · Meet the audio parts</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Meet the audio parts</h1>
+    <p class="lesson-meta">ESP32 music player · Lesson 1 · about 7 minutes</p>
+    <p class="lede">Your first win: point to the three jobs in a music player and trace how music reaches your ears. Use the real board photo first. No power or wiring yet.</p>
+  </header>
+
+  <section class="section" aria-labelledby="parts-heading">
+    <h2 id="parts-heading">1. Put the parts in order</h2>
+    <div class="equipment">
+      <figure>
+        <img src="../../equipments/images/esp32-devkit-v1-style-30-pin.jpeg" alt="User's ESP32 development board mounted on a breadboard, with USB-C connector and two rows of pins">
+        <figcaption><strong>1 · ESP32 board</strong><span class="small">Your photographed board. It reads or generates audio data and sends it digitally. Find its USB-C connector.</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../equipments/images/max98357a-received-front.jpeg" alt="Front of the user's MAX98357A amplifier board, with green speaker terminal and LRC, BCLK, DIN, GAIN, SD, GND, VIN labels">
+        <figcaption><strong>2 · MAX98357A amplifier</strong><span class="small">Your photographed board. The green terminal is for the speaker; the seven labeled pins receive digital audio and power.</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../equipments/images/max98357-product-listing.jpeg" alt="Seller listing photo showing a black speaker on the left beside two purple MAX98357A amplifier boards">
+        <figcaption><strong>3 · Speaker</strong><span class="small">The seller calls it 4 Ω. Your speaker has no printed rating, so its power limit in W is still unknown.</span></figcaption>
+      </figure>
+    </div>
+    <div class="flow" aria-label="Audio travels from ESP32 to amplifier to speaker"><span>ESP32 data</span><b aria-hidden="true">→</b><span>amplifier</span><b aria-hidden="true">→</b><span>speaker movement</span><b aria-hidden="true">→</b><span>sound</span></div>
+    <p class="small">The ESP32 uses I2S audio signals; the MAX98357A accepts BCLK, LRC, and DIN and drives a speaker. <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/i2s.html">Espressif I2S guide</a> · <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf">Analog Devices datasheet</a></p>
+  </section>
+
+  <section class="section panel" aria-labelledby="practice-heading">
+    <h2 id="practice-heading">2. Try it with the parts on your desk</h2>
+    <ol class="steps">
+      <li>Find the ESP32 board from the photo. Point to the USB-C socket and the two pin rows.</li>
+      <li>Find your amplifier board. Look for <strong>BCLK</strong>, <strong>LRC</strong>, <strong>DIN</strong>, and the green speaker terminal. Compare the labels with the photo of your board; turn it the same way before reading pin order.</li>
+      <li>Find your speaker. It has no printed rating; compare the seller's <strong>4 Ω</strong> claim with the amplifier board's <strong>4–8 Ω</strong> load marking. The sale page's <strong>5 V</strong> and <strong>10% THD</strong> describe the amplifier test, not speaker watts.</li>
+      <li>Say the path aloud from memory: “ESP32 sends digital audio → amplifier drives speaker → speaker makes sound.”</li>
+    </ol>
+    <p class="notice"><strong>Before wiring:</strong> the amplifier's <strong>OUT+</strong> and <strong>OUT−</strong> go only to a suitable passive speaker. Neither output is ground. Do not connect a buzzer, headphones, or the ESP32 directly to those outputs. <a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts">Amplifier pinout explanation</a></p>
+  </section>
+
+  <section class="section" aria-labelledby="recall-heading">
+    <h2 id="recall-heading">3. Check yourself</h2>
+    <p>Answer before opening each explanation.</p>
+    <details><summary>Which part sends the digital audio?</summary><p>The <strong>ESP32</strong>. Its I2S peripheral sends timing and audio data toward the amplifier.</p></details>
+    <details><summary>Which part supplies the power that moves the speaker?</summary><p>The <strong>MAX98357A amplifier</strong>. The speaker connects to its two output terminals.</p></details>
+    <details><summary>Can the passive buzzer stand in for the speaker?</summary><p><strong>No.</strong> A passive buzzer is not the specified 4 Ω or 8 Ω moving-coil speaker for this amplifier. The speaker has no printed rating, so use the seller's 4 Ω claim provisionally and keep the first sound test quiet. <a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts">Adafruit speaker guidance</a></p></details>
+    <p class="check"><strong>Done when:</strong> you can name each part's job and explain why the sale page's 4 Ω is a provisional speaker claim, while 5 V is an amplifier supply condition.</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="next-heading">
+    <h2 id="next-heading">What comes next</h2>
+    <p>Your amplifier is identified and the seller claims the unmarked speaker is 4 Ω. In <a href="0002-connect-i2s-signals.html">Lesson 2</a>, connect the I2S signal wires without power. Then we will verify the amplifier supply, connect the speaker, and play a quiet first test tone.</p>
+    <p><strong>Read next:</strong> <a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts">Adafruit's illustrated MAX98357A pinout</a>. Compare it with your actual board; its breakout may differ.</p>
+    <p>Ask me about any step or label that is unclear. We can work through it together.</p>
+  </section>
+
+  <footer><a href="0002-connect-i2s-signals.html">Lesson 2: connect the signals →</a> · <a href="audio-path.html">Quick reference: the audio path</a> · <a href="../../MISSION.md">Course mission</a></footer>
+</main>
+</body>
+</html>

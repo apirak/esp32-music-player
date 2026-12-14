@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 8 อ่านโค้ด player.ino ทีละขั้น พร้อมรูปฮาร์ดแวร์ที่ไฮไลต์ตามโค้ดและตัวจำลองการทำงาน">
+  <title>บทที่ 8 · อ่านโค้ด player.ino ทีละขั้น</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+  <!-- Generated from music-player/tools/lesson8.template.html by tools/build_lesson8.py: edit the template, not this file. -->
+  <style>
+    main.wide { width: min(100% - 2.5rem, 86rem); }
+    main.wide > header, main.wide > footer { max-width: 72ch; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+    .stage { position: sticky; top: 1rem; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .75rem; height: calc(100vh - 2rem); }
+    .hw svg { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    .hw figcaption { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
+    .code { position: relative; overflow: auto; background: #13201d; color: #dfe9e4; border-radius: 12px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: .7rem 0; }
+    .ln { display: grid; grid-template-columns: 2.8rem 1fr; padding-right: .9rem; white-space: pre; transition: opacity .2s, background .2s; cursor: default; }
+    .ln .n { color: #6f8a82; text-align: right; padding-right: .9rem; user-select: none; }
+    .code.focus .ln { opacity: .32; }
+    .code.focus .ln.hl { opacity: 1; background: rgba(90, 190, 140, .16); }
+    .ln:hover { background: rgba(255, 255, 255, .08); }
+    .code .ln.run { opacity: 1; background: #e0a526; color: #111; }
+    .code .ln.run .n, .code .ln.run span { color: #111; }
+    .tc { color: #7f9a90; font-style: italic; } .tk { color: #8ecbff; } .ts { color: #f2c57c; } .tf { color: #b5e68a; } .tn { color: #f5a7a7; }
+    [data-hw] { transition: opacity .25s; }
+    svg.focus [data-hw] { opacity: .18; }
+    svg.focus [data-hw].on { opacity: 1; }
+    svg .flow { stroke-dasharray: 7 9; animation: dash .5s linear infinite; }
+    svg .wave { opacity: 0; }
+    svg.playing .wave { opacity: 1; animation: pulse .6s ease-in-out infinite alternate; }
+    @keyframes dash { to { stroke-dashoffset: -16; } }
+    @keyframes pulse { from { transform: translateX(0); } to { transform: translateX(4px); } }
+    #hw [data-hw="btn"] { cursor: pointer; }
+    .steps-col .step { padding: 1.5rem 0 3.5rem; border-top: 1px solid var(--line); min-height: 75vh; }
+    .steps-col .step:first-child { border-top: 0; padding-top: 0; }
+    .step h2 .no { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 1rem; margin-right: .5rem; vertical-align: .15em; }
+    .step.active h2 .no { background: var(--accent); color: #fff; }
+    .where { font: 600 .85rem/1.4 ui-monospace, Menlo, monospace; color: var(--accent); margin: -.6rem 0 1rem; }
+    .jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0 1.25rem; }
+    .jobs div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem; }
+    .jobs b { display: block; color: var(--accent); }
+    .map { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+    .map th, .map td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+    .map code { white-space: nowrap; }
+    .sw { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; vertical-align: -.1em; margin-right: .3rem; border: 1px solid #0003; }
+    .picks { display: grid; gap: .5rem; margin: 1rem 0; }
+    .picks button { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem; cursor: pointer; color: var(--ink); }
+    .picks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+    .picks code { color: var(--accent); }
+    .demo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+    .demo svg { display: block; width: 100%; height: auto; }
+    .controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-top: .75rem; }
+    .controls button { font: inherit; font-weight: 650; border: 0; border-radius: 999px; padding: .5rem 1rem; background: var(--accent); color: #fff; cursor: pointer; }
+    .controls button.alt { background: #e4ebe7; color: var(--ink); }
+    .controls label { display: flex; gap: .5rem; align-items: center; font-size: .95rem; }
+    .result { font-weight: 650; margin: .6rem 0 0; }
+    .bufrow { display: flex; flex-wrap: wrap; gap: 4px; margin: .35rem 0 .8rem; }
+    .bufrow span { min-width: 3.6rem; text-align: center; font: 12px/1.2 ui-monospace, Menlo, monospace; padding: .4rem .2rem; border-radius: 6px; background: #e9eef2; }
+    .bufrow .L { background: #d6ecff; } .bufrow .R { background: #ffe2c9; }
+    .bufrow small { display: block; font-size: 10px; color: var(--muted); }
+    .vars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0; }
+    .vars div { background: #13201d; color: #dfe9e4; border-radius: 8px; padding: .5rem .7rem; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+    .vars b { color: #b5e68a; }
+    .bar { height: 10px; background: #e4ebe7; border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+    .serial { background: #0d1513; color: #b5e68a; border-radius: 8px; font: 12px/1.5 ui-monospace, Menlo, monospace; padding: .5rem .7rem; height: 6.5rem; overflow: auto; margin-top: .6rem; }
+    .nowline { font: 13px/1.4 ui-monospace, Menlo, monospace; background: #fff6dd; border: 1px solid #e8cf86; border-radius: 8px; padding: .45rem .6rem; margin-top: .6rem; }
+    .m-slot { display: none; }
+    .m-slot > svg { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+      .stage { position: static; height: auto; }
+      .code { max-height: 22rem; }
+      .m-slot { display: grid; gap: .6rem; margin: 1rem 0; }
+      .m-slot .code { max-height: none; }
+      .steps-col .step { min-height: 0; }
+      .jobs, .vars { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { svg .flow, svg.playing .wave { animation: none; } }
+  </style>
+</head>
+<body>
+<main class="wide">
+  <header>
+    <h1>อ่านโค้ด player.ino ทีละขั้น</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 8 · ประมาณ 25 นาที</p>
+    <p class="lede">โค้ดทั้งไฟล์อยู่ด้านข้างตลอด เลื่อนอ่านทีละขั้นทางนี้ แล้วโค้ดกับรูปฮาร์ดแวร์จะไฮไลต์ส่วนที่กำลังพูดถึงให้เอง <strong>ชี้เมาส์ที่บรรทัดไหนในโค้ด รูปจะบอกว่าบรรทัดนั้นเกี่ยวกับชิ้นไหนบนบอร์ด</strong></p>
+    <p class="small">ลำดับในบทนี้เรียงตามความเข้าใจ ไม่ได้เรียงตามเลขบรรทัด: เริ่มจากสิ่งที่จับต้องได้ (สาย) แล้วค่อยไปเรื่องเวลาและข้อมูล</p>
+  </header>
+
+  <div class="layout">
+    <div class="steps-col">
+
+      <section class="step" data-lines="18,30,43,57" data-hw="all" aria-labelledby="s0">
+        <h2 id="s0"><span class="no">0</span>ภาพรวม: โค้ดทำ 3 งาน</h2>
+        <div class="jobs">
+          <div><b>① เตรียมตัว</b>ตั้งขา เปิดช่อง I2S ทำ<strong>ครั้งเดียว</strong>ตอนเปิดเครื่อง</div>
+          <div><b>② ฟังปุ่ม</b>คอยดูว่ามีคนกดปุ่มไหม ถ้ากด สลับ เล่น/หยุด</div>
+          <div><b>③ ส่งเพลง</b>หยิบเพลงจากหน่วยความจำ ส่งให้แอมป์ทีละช่วงสั้น ๆ</div>
+        </div>
+        <p>ทุกโปรแกรม Arduino มีสองส่วนหลัก: <code>setup()</code> ทำงาน ① ครั้งเดียว ส่วน <code>loop()</code> ทำงาน ② กับ ③ วนซ้ำไปเรื่อย ๆ ประมาณ <strong>60 รอบต่อวินาที</strong></p>
+        <p>ดูรูปฮาร์ดแวร์: ข้างใน ESP32 มีสามส่วนที่โค้ดใช้ <strong>CPU</strong> (รันโค้ด), <strong>Flash</strong> (เก็บเพลง), <strong>I2S</strong> (ส่งเสียงออกขา) แล้วสายออกไปที่แอมป์ ลำโพง และปุ่ม ลองกด<strong>ปุ่มในรูป</strong>ดู มันจะใช้ได้จริงในขั้นจำลอง (ขั้น 8)</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="6-10" data-hw="pin-d25,pin-d26,pin-d27,pin-d13,w-bclk,w-lrc,w-din,w-btn,btn,amp" aria-labelledby="s1">
+        <h2 id="s1"><span class="no">1</span>ตัวเลขในโค้ด = สายบนบอร์ด</h2>
+        <p class="where">บรรทัด 6–10</p>
+        <p>สี่บรรทัดนี้คือแผนผังสายที่คุณต่อไว้ เขียนเป็นภาษาโค้ด เลขคือเลข GPIO ที่พิมพ์บนบอร์ดเป็น D25, D26, D27, D13</p>
+        <table class="map">
+          <tr><th>ในโค้ด</th><th>สายจริง</th><th>ไปที่</th></tr>
+          <tr><td><code>PIN_BCLK = 25</code></td><td><span class="sw" style="background:#2a9d55"></span>เขียวสั้น</td><td>แอมป์ BCLK</td></tr>
+          <tr><td><code>PIN_LRC = 26</code></td><td><span class="sw" style="background:#e7c51c"></span>เหลือง</td><td>แอมป์ LRC</td></tr>
+          <tr><td><code>PIN_DIN = 27</code></td><td><span class="sw" style="background:#2456c7"></span>น้ำเงิน</td><td>แอมป์ DIN</td></tr>
+          <tr><td><code>PIN_BUTTON = 13</code></td><td><span class="sw" style="background:#13a07d"></span>เขียวยาว</td><td>ปุ่ม</td></tr>
+        </table>
+        <p><code>const int</code> = “จำนวนเต็มที่ห้ามเปลี่ยน” ตั้งชื่อไว้ให้อ่านง่าย และถ้าวันหนึ่งย้ายสาย ก็แก้ตัวเลขที่เดียวตรงนี้</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="3-4,12" data-hw="flash,cpu,amp,spk" aria-labelledby="s2">
+        <h2 id="s2"><span class="no">2</span>เพลงอยู่ที่ไหน ดังแค่ไหน</h2>
+        <p class="where">บรรทัด 3–4 และ 12</p>
+        <p><code>#include</code> = “ดึงไฟล์อื่นเข้ามาใช้” บรรทัด 3 ดึงเครื่องมือ I2S บรรทัด 4 ดึง <code>song.h</code> ซึ่งตอนอัปโหลดจะถูกเก็บใน <strong>Flash</strong> ของ ESP32 ข้างในมี 3 อย่าง:</p>
+        <table class="map">
+          <tr><td><code>SONG_RATE = 16000</code></td><td>เสียง 1 วินาที = ตัวเลข 16,000 ตัว</td></tr>
+          <tr><td><code>SONG_SAMPLES = 320000</code></td><td>มีทั้งหมด 320,000 ตัว = 20 วินาที</td></tr>
+          <tr><td><code>song[]</code></td><td>ตัวเลขความดังเรียงกัน ค่าระหว่าง −32768 ถึง 32767</td></tr>
+        </table>
+        <p>บรรทัด 12 <code>VOLUME_PERCENT = 10</code> ลดความดังเหลือ 10% เพราะแอมป์กินไฟจาก USB ที่จ่ายได้จำกัด</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="14-16" data-hw="i2s,btn,flash" aria-labelledby="s3">
+        <h2 id="s3"><span class="no">3</span>สิ่งที่โปรแกรมต้อง “จำ”</h2>
+        <p class="where">บรรทัด 14–16</p>
+        <table class="map">
+          <tr><td><code>I2SClass i2s</code></td><td>“รีโมต” สำหรับสั่งส่วน I2S ในชิป</td></tr>
+          <tr><td><code>bool playing = true</code></td><td>ตอนนี้เล่นอยู่ไหม มีแค่ <code>true</code>/<code>false</code> เปิดเครื่องมาจึงเล่นเลย</td></tr>
+          <tr><td><code>uint32_t pos = 0</code></td><td>เล่นถึงตัวเลขที่เท่าไรแล้ว เหมือน<strong>ที่คั่นหนังสือ</strong> หยุดแล้วเล่นต่อจึงต่อจากจุดเดิม</td></tr>
+        </table>
+        <p class="small">ประกาศไว้นอกฟังก์ชัน ทุกส่วนของโค้ดจึงใช้ร่วมกันได้ และค่าอยู่จนกว่าจะปิดเครื่อง</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="18-27" data-hw="usb,pullup,pin-d13,i2s,pin-d25,pin-d26,pin-d27,w-bclk,w-lrc,w-din,amp" aria-labelledby="s4">
+        <h2 id="s4"><span class="no">4</span>setup(): เตรียมตัวครั้งเดียว</h2>
+        <p class="where">บรรทัด 18–27 · กดแต่ละข้อเพื่อดูว่าเกี่ยวกับฮาร์ดแวร์ชิ้นไหน</p>
+        <div class="picks" data-group="setup">
+          <button type="button" data-lines="19" data-hw="usb,cpu"><code>Serial.begin(115200)</code> เปิดช่องส่งข้อความกลับ Mac ผ่านสาย USB</button>
+          <button type="button" data-lines="20" data-hw="pullup,pin-d13,w-btn,btn"><code>pinMode(..., INPUT_PULLUP)</code> ตั้ง D13 เป็นขารับค่า และเปิดตัวต้านทานในชิป: ปล่อยปุ่ม = HIGH, กดปุ่ม = LOW</button>
+          <button type="button" data-lines="21" data-hw="i2s,pin-d25,pin-d26,pin-d27,w-bclk,w-lrc,w-din"><code>i2s.setPins(...)</code> บอก I2S ว่าสัญญาณออกขา 25, 26, 27</button>
+          <button type="button" data-lines="22-25" data-hw="i2s,w-bclk,w-lrc,w-din,amp"><code>i2s.begin(...)</code> เริ่มส่ง: 16,000 ตัว/วินาที ตัวละ 16 บิต สองช่องซ้าย-ขวา ถ้าเริ่มไม่ได้ (<code>!</code> = “ไม่”) ให้หยุดรอตลอดไป</button>
+        </div>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="57-64" data-hw="cpu,btn,i2s" aria-labelledby="s5">
+        <h2 id="s5"><span class="no">5</span>loop(): หัวใจที่เต้นไม่หยุด</h2>
+        <p class="where">บรรทัด 57–64</p>
+        <div class="demo">
+          <svg viewBox="0 0 520 210" role="img" aria-label="ผังการทำงานของ loop: เช็กปุ่ม ถ้ากดให้สลับ playing แล้วถ้าเล่นอยู่ส่งเพลงหนึ่งช่วง ถ้าหยุดให้รอ 5 มิลลิวินาที แล้ววนกลับ" font-family="system-ui, sans-serif" font-size="13">
+            <rect x="10" y="10" width="160" height="44" rx="8" fill="#e5f2ea" stroke="#146c57"/><text x="90" y="37" text-anchor="middle">ปุ่มถูกกดไหม?</text>
+            <rect x="210" y="10" width="170" height="44" rx="8" fill="#fff" stroke="#999"/><text x="295" y="30" text-anchor="middle">กด: สลับ playing</text><text x="295" y="46" text-anchor="middle" font-size="11" fill="#555">พิมพ์ Play / Pause</text>
+            <path d="M170 32 H210" stroke="#555" marker-end="url(#ar)"/>
+            <path d="M90 54 V86" stroke="#555" marker-end="url(#ar)"/>
+            <path d="M295 54 V70 H100 V86" stroke="#555" fill="none"/>
+            <rect x="10" y="86" width="160" height="44" rx="8" fill="#e5f2ea" stroke="#146c57"/><text x="90" y="113" text-anchor="middle">playing ?</text>
+            <rect x="210" y="86" width="170" height="44" rx="8" fill="#fff" stroke="#999"/><text x="295" y="106" text-anchor="middle">จริง: playChunk()</text><text x="295" y="122" text-anchor="middle" font-size="11" fill="#555">ส่งเพลง ~16 ms</text>
+            <rect x="210" y="146" width="170" height="44" rx="8" fill="#fff" stroke="#999"/><text x="295" y="166" text-anchor="middle">เท็จ: delay(5)</text><text x="295" y="182" text-anchor="middle" font-size="11" fill="#555">รอ 5 ms</text>
+            <path d="M170 108 H210" stroke="#555" marker-end="url(#ar)"/>
+            <path d="M90 130 V168 H210" stroke="#555" fill="none" marker-end="url(#ar)"/>
+            <path d="M380 108 H460 V32 H400" stroke="#146c57" fill="none" stroke-dasharray="4 4"/>
+            <path d="M380 168 H460" stroke="#146c57" fill="none" stroke-dasharray="4 4"/>
+            <text x="468" y="100" fill="#146c57" font-size="12">วนใหม่</text>
+            <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#555"/></marker></defs>
+          </svg>
+          <p class="result" id="loopCount" aria-live="off">loop() รอบที่ 0 · เช็กปุ่มไปแล้ว 0 ครั้ง</p>
+          <p class="small">ตัวนับนี้เดินเร็วเท่าของจริง (~60 รอบ/วินาที) เพราะแต่ละรอบใช้เวลาเท่ากับส่งเพลงหนึ่งช่วง ปุ่มจึงถูกเช็กบ่อยมาก กดเมื่อไหร่ก็ตอบสนองแทบทันที</p>
+        </div>
+        <p><code>playing = !playing</code>: <code>!</code> คือ “ค่าตรงข้าม” ปุ่มเดียวจึงสลับได้ทั้งเล่นและหยุด · <code>เงื่อนไข ? ก : ข</code> = ถ้าจริงเลือก ก ถ้าเท็จเลือก ข</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="29-40" data-hw="btn,w-btn,w-btn-gnd,pin-d13,pullup,pin-gnd" aria-labelledby="s6">
+        <h2 id="s6"><span class="no">6</span>buttonPressed(): ปุ่มเด้ง</h2>
+        <p class="where">บรรทัด 29–40</p>
+        <p>หน้าสัมผัสโลหะในปุ่ม<strong>เด้ง</strong>ติด-หลุดหลายครั้งตอนกดและตอนปล่อย ถ้าโค้ดเชื่อทุกครั้ง กดทีเดียวเพลงจะสลับหลายรอบ ลองเลื่อนแถบ “ไม่สนใจหลังเปลี่ยน” ดูผล:</p>
+        <div class="demo">
+          <svg id="bounce" viewBox="0 0 720 170" role="img" aria-label="กราฟค่าขา D13 ตามเวลา มีช่วงเด้งตอนกดและตอนปล่อย และเครื่องหมายจุดที่โค้ดนับว่าเป็นการกด" font-family="system-ui, sans-serif"></svg>
+          <div class="controls">
+            <button type="button" id="bPlay">▶ กดแล้วปล่อย</button>
+            <label>ไม่สนใจหลังเปลี่ยน <input type="range" id="bD" min="0" max="60" value="30"> <output id="bDv">30</output> ms</label>
+          </div>
+          <p class="result" id="bRes"></p>
+          <p class="small">แถบสีเทา = ช่วงที่โค้ดไม่สนใจ · ▼ = จุดที่ <code>buttonPressed()</code> ตอบ <code>true</code> · เดโมนี้อ่านปุ่มทุก 1 ms</p>
+        </div>
+        <table class="map">
+          <tr><td><code>static</code></td><td>ให้ตัวแปร<strong>จำค่า</strong>ข้ามการเรียกครั้งถัดไป <code>last</code> จึงรู้ค่ารอบก่อน</td></tr>
+          <tr><td><code>digitalRead</code></td><td>อ่านขา D13 ตอนนี้: <code>HIGH</code> หรือ <code>LOW</code></td></tr>
+          <tr><td><code>millis()</code></td><td>นาฬิกา: กี่มิลลิวินาทีแล้วตั้งแต่เปิดเครื่อง</td></tr>
+          <tr><td>บรรทัด 34</td><td>ค่าเปลี่ยน <strong>และ</strong> (<code>&amp;&amp;</code>) ผ่านมาเกิน 30 ms แล้ว จึงยอมรับ</td></tr>
+          <tr><td>บรรทัด 37</td><td>ตอบ <code>true</code> เฉพาะตอนเปลี่ยนเป็น <code>LOW</code> = ตอน<strong>กด</strong> ตอนปล่อยไม่นับ</td></tr>
+        </table>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="42-55" data-hw="flash,cpu,i2s,pin-d25,pin-d26,pin-d27,w-bclk,w-lrc,w-din,amp,spk" aria-labelledby="s7">
+        <h2 id="s7"><span class="no">7</span>playChunk(): ส่งเพลงทีละ 16 ms</h2>
+        <p class="where">บรรทัด 42–55</p>
+        <p>ทำไมไม่ส่งทั้งเพลงทีเดียว? เพราะระหว่างส่ง โค้ดจะไม่ว่างไปเช็กปุ่ม จึงส่งทีละ <strong>256 ตัว</strong> (256 ÷ 16,000 ≈ 16 ms) แล้วกลับไปเช็กปุ่ม</p>
+        <div class="demo">
+          <p><strong>ใน 1 ช่วง โค้ดทำ 3 อย่างกับตัวเลขแต่ละตัว</strong> (ดูแค่ 6 ตัวแรก):</p>
+          <div>① หยิบจาก <code>song[]</code> ใน Flash</div>
+          <div class="bufrow" id="bufSong"></div>
+          <div>② × <output id="vOut">10</output> ÷ 100 (บรรทัด 48)</div>
+          <div class="bufrow" id="bufScaled"></div>
+          <div>③ ใส่ช่อง<span style="color:#2a6fb0">ซ้าย</span>และ<span style="color:#a2520f">ขวา</span>สลับกันใน <code>buf[]</code> (บรรทัด 49–50) เพลงเป็นช่องเดียว แต่ I2S ส่งสองช่อง แอมป์รวมสองช่องเป็นเสียงเดียว</div>
+          <div class="bufrow" id="bufLR"></div>
+          <div class="controls"><label>VOLUME_PERCENT <input type="range" id="vol" min="0" max="100" value="10"></label></div>
+        </div>
+        <table class="map">
+          <tr><td>บรรทัด 46 <code>min</code></td><td>ปกติ 256 ตัว แต่ช่วงท้ายเพลงอาจเหลือน้อยกว่า จึงส่งเท่าที่เหลือ</td></tr>
+          <tr><td>บรรทัด 52 <code>i2s.write</code></td><td>ส่งเข้าคิวของ I2S ถ้าคิวเต็มจะ<strong>รอ</strong> การรอนี้ทำให้เพลงเล่นเร็วพอดี ไม่เร็วเกินจริง</td></tr>
+          <tr><td>บรรทัด 53–54</td><td>ขยับที่คั่น <code>pos</code> ไป 256 ถ้าถึงท้ายเพลง กลับไป 0 เพลงจึงวนซ้ำ</td></tr>
+        </table>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="" data-hw="all" data-sim="1" aria-labelledby="s8">
+        <h2 id="s8"><span class="no">8</span>จำลองทั้งหมด</h2>
+        <p>รวมทุกขั้นเข้าด้วยกัน กด <strong>เริ่ม</strong> แล้วดูบรรทัดสีเหลืองในโค้ดวิ่งตามการทำงาน กด <strong>ปุ่ม</strong> (ในรูปหรือปุ่มข้างล่าง) แล้วดูว่าโค้ดวิ่งผ่านบรรทัดไหนจนเพลงหยุด</p>
+        <div class="demo">
+          <div class="controls">
+            <button type="button" id="simRun">▶ เริ่ม</button>
+            <button type="button" class="alt" id="simPress">กดปุ่ม</button>
+            <label><input type="checkbox" id="simFast"> ความเร็วจริง</label>
+          </div>
+          <div class="vars">
+            <div>playing = <b id="vPlaying">true</b></div>
+            <div>pos = <b id="vPos">0</b></div>
+            <div>เวลาในเพลง <b id="vSec">0.0</b> s</div>
+          </div>
+          <div class="bar"><i id="vBar"></i></div>
+          <div class="nowline" id="simNow" aria-live="polite">กด ▶ เริ่ม</div>
+          <div class="serial" id="simSerial" aria-label="Serial Monitor จำลอง"></div>
+        </div>
+        <p class="small">โหมดปกติเดินช้าทีละบรรทัดให้ตามทัน · “ความเร็วจริง” ทำ ~60 รอบต่อวินาทีเหมือนบอร์ด เพลง 20 วินาทีจะวนครบใน 20 วินาที</p>
+        <div class="m-slot"></div>
+      </section>
+
+      <section class="step" data-lines="" data-hw="all" aria-labelledby="s9">
+        <h2 id="s9"><span class="no">9</span>ลองแก้โค้ดเอง แล้วทวน</h2>
+        <ol class="steps">
+          <li><strong>บอกเวลาตอนหยุด:</strong> เปลี่ยนบรรทัด 60 เป็น <code>Serial.printf("%s at %.1f s\n", playing ? "Play" : "Pause", (float)pos / SONG_RATE);</code></li>
+          <li><strong>หยุดแล้วเริ่มใหม่ทั้งเพลง:</strong> เพิ่ม <code>if (!playing) pos = 0;</code> ใต้บรรทัด 59</li>
+          <li><strong>เปิดเครื่องแล้วยังไม่เล่น:</strong> เปลี่ยนบรรทัด 15 เป็น <code>bool playing = false;</code></li>
+        </ol>
+        <details><summary>ย้ายสายปุ่มไป D14 ต้องแก้บรรทัดไหน?</summary><p>บรรทัด 10: <code>const int PIN_BUTTON = 14;</code></p></details>
+        <details><summary>ถ้าตั้ง “ไม่สนใจหลังเปลี่ยน” เป็น 0 จะเกิดอะไร?</summary><p>กดครั้งเดียวอาจนับเป็นหลายครั้ง เพลงจะสลับเล่น/หยุดหลายรอบ</p></details>
+        <details><summary>ทำไมส่งเพลงทีละ 256 ตัว?</summary><p>ให้ <code>loop()</code> กลับมาเช็กปุ่มทุก ~16 ms กดแล้วหยุดทันที</p></details>
+        <details><summary>อะไรทำให้เพลงไม่เล่นเร็วเกินจริง?</summary><p><code>i2s.write</code> รอเมื่อคิวเต็ม และ I2S ปล่อยเสียงออกที่ 16,000 ตัวต่อวินาที</p></details>
+        <p class="check"><strong>สำเร็จเมื่อ:</strong> อธิบายได้ว่ากดปุ่มแล้วโค้ดวิ่งผ่านบรรทัดไหนจนเพลงหยุด (ใช้ขั้น 8 ช่วยดู) และแก้โค้ดได้ 1 ข้อแล้วผลเป็นตามคาด</p>
+        <p>บรรทัดไหนยังงง บอกเลขบรรทัดมาได้เลยครับ</p>
+      </section>
+    </div>
+
+    <aside class="stage" aria-label="โค้ดและฮาร์ดแวร์">
+      <figure class="hw" style="margin:0">
+        <svg id="hw" viewBox="-10 -8 780 366" role="img" aria-labelledby="hwT hwD" font-family="system-ui, sans-serif">
+          <title id="hwT">ฮาร์ดแวร์ของเครื่องเล่นเพลง</title>
+          <desc id="hwD">Mac ต่อ USB เข้า ESP32 ข้างในมี CPU Flash และ I2S ขา D25 D26 D27 ต่อสายเขียว เหลือง น้ำเงิน ไป BCLK LRC DIN ของแอมป์ ขา VN และ GND ต่อสายขาวไป Vin และ GND ของแอมป์ ขา D13 ต่อสายเขียวยาวไปปุ่ม อีกขาของปุ่มไป GND แอมป์ต่อลำโพง</desc>
+          <g data-hw="usb">
+            <rect x="6" y="148" width="72" height="50" rx="6" fill="#e9eef2" stroke="#8a97a3"/>
+            <text x="42" y="178" font-size="14" text-anchor="middle" fill="#333">Mac</text>
+            <path d="M78 173 H112" stroke="#555" stroke-width="7"/>
+            <text x="42" y="218" font-size="11" text-anchor="middle" fill="#555">USB: ไฟ 5V</text>
+            <text x="42" y="232" font-size="11" text-anchor="middle" fill="#555">+ ข้อความ</text>
+          </g>
+          <rect data-hw="esp" x="112" y="34" width="252" height="296" rx="10" fill="#1d1d1f"/>
+          <text data-hw="esp" x="124" y="26" font-size="13" font-weight="700" fill="#333">ESP32</text>
+          <g data-hw="cpu">
+            <rect x="128" y="52" width="104" height="58" rx="6" fill="#2f5a4f"/>
+            <text x="180" y="76" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">CPU</text>
+            <text x="180" y="94" font-size="10.5" fill="#cde" text-anchor="middle">รันโค้ดของคุณ</text>
+            <path d="M232 81 H252" stroke="#9fd" stroke-width="2"/>
+          </g>
+          <g data-hw="flash">
+            <rect x="128" y="132" width="104" height="58" rx="6" fill="#4b3a6b"/>
+            <text x="180" y="156" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">Flash 4 MB</text>
+            <text x="180" y="174" font-size="10.5" fill="#dcd" text-anchor="middle">song[] อยู่ที่นี่</text>
+            <path d="M180 132 V112" stroke="#dcd" stroke-width="2"/>
+          </g>
+          <g data-hw="i2s">
+            <rect x="252" y="66" width="80" height="108" rx="6" fill="#2b4a7a"/>
+            <text x="292" y="114" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">I2S</text>
+            <text x="292" y="132" font-size="10.5" fill="#cde" text-anchor="middle">ส่งเสียง</text>
+            <path d="M332 100 H358 M332 128 H358 M332 156 H358" stroke="#8ab" stroke-width="2"/>
+          </g>
+          <g data-hw="pullup">
+            <text x="268" y="214" font-size="10.5" fill="#fbd" >3.3V</text>
+            <path d="M300 210 V218 l6 4 l-12 4 l12 4 l-12 4 l6 4 V250 H358" stroke="#fbd" stroke-width="2" fill="none"/>
+            <text x="250" y="244" font-size="10" fill="#fbd">pull-up</text>
+          </g>
+          <g font-size="11" fill="#fff" text-anchor="end">
+            <g data-hw="pin-vn"><circle cx="364" cy="72" r="5" fill="#d6b35a"/><text x="354" y="76">VN</text></g>
+            <g data-hw="pin-d25"><circle cx="364" cy="100" r="5" fill="#d6b35a"/><text x="354" y="96">D25</text></g>
+            <g data-hw="pin-d26"><circle cx="364" cy="128" r="5" fill="#d6b35a"/><text x="354" y="124">D26</text></g>
+            <g data-hw="pin-d27"><circle cx="364" cy="156" r="5" fill="#d6b35a"/><text x="354" y="152">D27</text></g>
+            <g data-hw="pin-d13"><circle cx="364" cy="250" r="5" fill="#d6b35a"/><text x="354" y="268">D13</text></g>
+            <g data-hw="pin-gnd"><circle cx="364" cy="300" r="6" fill="#d6b35a"/><text x="354" y="304">GND</text></g>
+          </g>
+          <g data-hw="w-vin"><path d="M369 72 H478" stroke="#888" stroke-width="7"/><path d="M369 72 H478" stroke="#fff" stroke-width="4"/></g>
+          <path data-hw="w-bclk" class="sig" d="M369 100 H478" stroke="#2a9d55" stroke-width="5"/>
+          <path data-hw="w-lrc" class="sig" d="M369 128 H478" stroke="#e7c51c" stroke-width="5"/>
+          <path data-hw="w-din" class="sig" d="M369 156 H478" stroke="#2456c7" stroke-width="5"/>
+          <g data-hw="w-gnd"><path d="M369 304 H462 V214 H478" stroke="#888" stroke-width="7" fill="none"/><path d="M369 304 H462 V214 H478" stroke="#fff" stroke-width="4" fill="none"/></g>
+          <path data-hw="w-btn" d="M369 250 H404" stroke="#13a07d" stroke-width="5"/>
+          <path data-hw="w-btn-gnd" d="M369 297 H422 V266" stroke="#13a07d" stroke-width="5" fill="none"/>
+          <g data-hw="btn" role="button" tabindex="0" aria-label="ปุ่มกด">
+            <rect x="404" y="234" width="38" height="32" rx="4" fill="#333"/>
+            <circle id="btnCap" cx="423" cy="250" r="9" fill="#111" stroke="#666"/>
+            <text x="423" y="226" font-size="11" fill="#333" text-anchor="middle">ปุ่ม</text>
+          </g>
+          <g data-hw="amp">
+            <rect x="478" y="50" width="122" height="180" rx="8" fill="#2e2a6b"/>
+            <text x="539" y="40" font-size="12" font-weight="700" fill="#333" text-anchor="middle">แอมป์ MAX98357A</text>
+            <g font-size="11" fill="#fff"><text x="488" y="76">Vin</text><text x="488" y="104">BCLK</text><text x="488" y="132">LRC</text><text x="488" y="160">DIN</text><text x="488" y="218">GND</text></g>
+            <text x="592" y="104" font-size="11" fill="#fff" text-anchor="end">+</text><text x="592" y="134" font-size="11" fill="#fff" text-anchor="end">−</text>
+          </g>
+          <g data-hw="spk">
+            <path d="M600 100 H650" stroke="#d33" stroke-width="3"/><path d="M600 130 H650" stroke="#222" stroke-width="3"/>
+            <rect x="650" y="90" width="18" height="50" fill="#333"/>
+            <path d="M668 90 L706 66 V164 L668 140 Z" fill="#555"/>
+            <g class="wave" stroke="#146c57" stroke-width="2.5" fill="none"><path d="M718 92 q10 23 0 46"/><path d="M730 82 q16 33 0 66"/></g>
+            <text x="684" y="186" font-size="11" fill="#333" text-anchor="middle">ลำโพง</text>
+          </g>
+        </svg>
+        <figcaption>สีสายตรงกับของจริง · ขาว = ไฟและ GND ของแอมป์ · เขียวยาว = สายปุ่ม · กดปุ่มในรูปได้</figcaption>
+      </figure>
+      <div class="code" id="code" aria-label="โค้ด player.ino ทั้งไฟล์"></div>
+    </aside>
+  </div>
+
+  <footer><a href="0007-play-pause-button.html">← บทที่ 7</a> · <a href="../code/player/player.ino">player.ino</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+
+<script type="text/plain" id="src">
+// Lesson 7: one button toggles play / pause. The song loops.
+// song.h comes from music-player/tools/make_song_header.py (copy it here from play-song).
+#include <ESP_I2S.h>
+#include "song.h"  // SONG_RATE, SONG_SAMPLES, song[]
+
+// Pins match the lesson 2 wiring.
+const int PIN_BCLK = 25;  // D25 -> amp BCLK
+const int PIN_LRC  = 26;  // D26 -> amp LRC
+const int PIN_DIN  = 27;  // D27 -> amp DIN
+const int PIN_BUTTON = 13;  // D13 -> button -> GND (lesson 7)
+
+const int VOLUME_PERCENT = 10;  // 0-100; kept low because the amp runs on USB power
+
+I2SClass i2s;
+bool playing = true;
+uint32_t pos = 0;  // next sample to play; kept while paused so play resumes here
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_BUTTON, INPUT_PULLUP);  // reads HIGH; pressing connects it to GND -> LOW
+  i2s.setPins(PIN_BCLK, PIN_LRC, PIN_DIN);
+  if (!i2s.begin(I2S_MODE_STD, SONG_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
+    Serial.println("I2S start failed");
+    while (true) delay(1000);
+  }
+  Serial.println("Playing. Press the button to pause.");
+}
+
+// True once per press. Ignores the contact "bounce" for 30 ms after each change.
+bool buttonPressed() {
+  static int last = HIGH;
+  static uint32_t lastChange = 0;
+  int now = digitalRead(PIN_BUTTON);
+  if (now != last && millis() - lastChange > 30) {
+    last = now;
+    lastChange = millis();
+    return now == LOW;
+  }
+  return false;
+}
+
+// Sends 256 samples (about 16 ms of sound) to the amp.
+void playChunk() {
+  const uint32_t FRAMES = 256;
+  int16_t buf[FRAMES * 2];  // left, right, left, right ...
+  uint32_t count = min(FRAMES, SONG_SAMPLES - pos);
+  for (uint32_t i = 0; i < count; i++) {
+    int16_t s = song[pos + i] * VOLUME_PERCENT / 100;
+    buf[2 * i] = s;
+    buf[2 * i + 1] = s;
+  }
+  i2s.write((uint8_t *)buf, count * 2 * sizeof(int16_t));
+  pos += count;
+  if (pos >= SONG_SAMPLES) pos = 0;  // end of song: start again
+}
+
+void loop() {
+  if (buttonPressed()) {
+    playing = !playing;
+    Serial.println(playing ? "Play" : "Pause");
+  }
+  if (playing) playChunk();
+  else delay(5);  // paused: the amp gets silence automatically
+}
+</script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const LINES = $('#src').textContent.replace(/^\n/, '').replace(/\n+$/, '').split('\n');
+
+  // ---------- code rendering ----------
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const TOK = /("(?:[^"\\]|\\.)*")|(#include)\b|\b(const|int|bool|void|if|else|for|while|return|static|true|false|uint32_t|int16_t|uint8_t|sizeof|HIGH|LOW)\b|\b(\d+)\b|\b([A-Za-z_]\w*)(?=\()/g;
+  function colorize(line) {
+    const ci = line.indexOf('//');
+    const code = ci < 0 ? line : line.slice(0, ci);
+    let out = '', last = 0, m;
+    TOK.lastIndex = 0;
+    while ((m = TOK.exec(code))) {
+      out += esc(code.slice(last, m.index));
+      const cls = m[1] ? 'ts' : m[2] || m[3] ? 'tk' : m[4] ? 'tn' : 'tf';
+      out += `<span class="${cls}">${esc(m[0])}</span>`;
+      last = TOK.lastIndex;
+    }
+    out += esc(code.slice(last));
+    if (ci >= 0) out += `<span class="tc">${esc(line.slice(ci))}</span>`;
+    return out;
+  }
+  function renderCode(box, from = 1, to = LINES.length) {
+    box.innerHTML = '';
+    for (let i = from; i <= to; i++) {
+      const d = document.createElement('div');
+      d.className = 'ln'; d.dataset.n = i;
+      d.innerHTML = `<span class="n">${i}</span><span>${colorize(LINES[i - 1]) || ' '}</span>`;
+      box.appendChild(d);
+    }
+  }
+  const parseLines = s => {
+    const set = new Set();
+    (s || '').split(',').filter(Boolean).forEach(p => {
+      const [a, b] = p.split('-').map(Number);
+      for (let i = a; i <= (b || a); i++) set.add(i);
+    });
+    return set;
+  };
+  function focusCode(box, set, scroll) {
+    box.classList.toggle('focus', set.size > 0);
+    $$('.ln', box).forEach(l => l.classList.toggle('hl', set.has(+l.dataset.n)));
+    if (scroll && set.size) {
+      const first = $(`.ln[data-n="${Math.min(...set)}"]`, box);
+      if (first) box.scrollTo({ top: first.offsetTop - box.clientHeight * 0.25, behavior: 'smooth' });
+    }
+  }
+
+  // ---------- hardware highlight ----------
+  function focusHw(svg, ids) {
+    const all = !ids || ids === 'all';
+    svg.classList.toggle('focus', !all);
+    const want = new Set(all ? [] : ids.split(','));
+    $$('[data-hw]', svg).forEach(el => el.classList.toggle('on', want.has(el.dataset.hw)));
+  }
+  // Which hardware each code line touches (shown on hover).
+  const LINE_HW = {
+    3: 'i2s', 4: 'flash', 7: 'pin-d25,w-bclk,amp', 8: 'pin-d26,w-lrc,amp', 9: 'pin-d27,w-din,amp',
+    10: 'pin-d13,w-btn,btn,w-btn-gnd', 12: 'amp,spk', 14: 'i2s', 15: 'btn', 16: 'flash',
+    19: 'usb,cpu', 20: 'pullup,pin-d13,w-btn,btn', 21: 'i2s,pin-d25,pin-d26,pin-d27,w-bclk,w-lrc,w-din',
+    22: 'i2s,amp', 23: 'usb', 24: 'cpu', 26: 'usb', 33: 'pin-d13,btn', 34: 'cpu', 37: 'btn',
+    45: 'cpu', 46: 'flash', 48: 'flash,cpu', 49: 'cpu', 50: 'cpu', 52: 'i2s,w-bclk,w-lrc,w-din,amp,spk',
+    53: 'flash', 54: 'flash', 58: 'btn,cpu', 59: 'cpu', 60: 'usb', 62: 'i2s,cpu', 63: 'cpu'
+  };
+
+  const code = $('#code'), hw = $('#hw');
+  renderCode(code);
+  let current = { lines: new Set(), hw: 'all' };
+  const apply = (lines, ids, scroll = true) => { focusCode(code, lines, scroll); focusHw(hw, ids); };
+  code.addEventListener('mouseover', e => {
+    const l = e.target.closest('.ln'); if (!l) return;
+    const ids = LINE_HW[l.dataset.n]; if (ids) focusHw(hw, ids);
+  });
+  code.addEventListener('mouseleave', () => focusHw(hw, current.hw));
+
+  // ---------- steps ----------
+  const steps = $$('.step');
+  steps.forEach(st => {
+    // narrow screens: give every step its own copy of the picture and code lines
+    const slot = $('.m-slot', st); if (!slot) return;
+    const clone = hw.cloneNode(true); clone.removeAttribute('id');
+    $$('[id]', clone).forEach(n => n.removeAttribute('id'));
+    focusHw(clone, st.dataset.hw);
+    slot.appendChild(clone);
+    const set = parseLines(st.dataset.lines);
+    if (set.size) {
+      const box = document.createElement('div'); box.className = 'code';
+      renderCode(box, Math.min(...set), Math.max(...set));
+      focusCode(box, set, false);
+      slot.appendChild(box);
+    }
+  });
+  const activate = st => {
+    steps.forEach(s => s.classList.toggle('active', s === st));
+    current = { lines: parseLines(st.dataset.lines), hw: st.dataset.hw };
+    $$('.picks button', st).forEach(b => b.setAttribute('aria-pressed', 'false'));
+    if (!sim.running) apply(current.lines, current.hw);
+    loopDemo.toggle(!!st.querySelector('#s5'));
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && activate(e.target)),
+    { rootMargin: '-35% 0px -60% 0px' });
+  steps.forEach(s => io.observe(s));
+
+  $$('.picks button').forEach(b => b.addEventListener('click', () => {
+    $$('button', b.parentElement).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    apply(parseLines(b.dataset.lines), b.dataset.hw);
+    current = { lines: parseLines(b.dataset.lines), hw: b.dataset.hw };
+  }));
+
+  // ---------- step 5: loop counter ----------
+  const loopDemo = (() => {
+    let raf = 0, t0 = 0;
+    const out = $('#loopCount');
+    const tick = t => {
+      if (!t0) t0 = t;
+      const n = Math.floor((t - t0) / 16);
+      out.textContent = `loop() รอบที่ ${n.toLocaleString()} · เช็กปุ่มไปแล้ว ${n.toLocaleString()} ครั้ง`;
+      raf = requestAnimationFrame(tick);
+    };
+    return { toggle(on) { if (on && !raf) { t0 = 0; raf = requestAnimationFrame(tick); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } } };
+  })();
+
+  // ---------- step 6: bounce ----------
+  // Button signal: [time ms, level]. Press at 40 ms with bounces, release at 170 ms with bounces.
+  const TRACE = [[0, 1], [40, 0], [43, 1], [47, 0], [50, 1], [54, 0], [170, 1], [174, 0], [178, 1]];
+  const level = t => { let v = 1; for (const [tt, l] of TRACE) if (t >= tt) v = l; return v; };
+  // Same logic as buttonPressed(), sampled every 1 ms.
+  function runDebounce(D) {
+    let last = 1, lastChange = 0; const presses = [], accepts = [];
+    for (let t = 0; t <= 250; t++) {
+      const now = level(t);
+      if (now !== last && t - lastChange > D) { last = now; lastChange = t; accepts.push(t); if (now === 0) presses.push(t); }
+    }
+    return { presses, accepts };
+  }
+  const bSvg = $('#bounce'), X = t => 40 + t * 2.6, YH = 40, YL = 100;
+  let sweep = 251;
+  function drawBounce() {
+    const D = +$('#bD').value; $('#bDv').textContent = D;
+    const { presses, accepts } = runDebounce(D);
+    let d = `M${X(0)} ${YH}`, v = 1;
+    for (const [t, l] of TRACE.slice(1)) { if (t > sweep) break; d += ` H${X(t)} V${l ? YH : YL}`; v = l; }
+    d += ` H${X(Math.min(sweep, 250))}`;
+    let s = `<text x="4" y="${YH + 4}" font-size="11" fill="#555">HIGH</text><text x="4" y="${YL + 4}" font-size="11" fill="#555">LOW</text>`;
+    for (const a of accepts) if (a <= sweep) s += `<rect x="${X(a)}" y="20" width="${Math.max(D * 2.6, 0.01)}" height="100" fill="#000" opacity=".07"/>`;
+    s += `<path d="${d}" stroke="#13a07d" stroke-width="3" fill="none"/>`;
+    for (const p of presses) if (p <= sweep) s += `<path d="M${X(p) - 6} 8 h12 l-6 10z" fill="#e07a1f"/>`;
+    s += `<text x="${X(40)}" y="140" font-size="12" fill="#333">กด</text><text x="${X(170)}" y="140" font-size="12" fill="#333">ปล่อย</text>`;
+    s += `<text x="${X(0)}" y="162" font-size="11" fill="#777">0 ms</text><text x="${X(250)}" y="162" font-size="11" fill="#777" text-anchor="end">250 ms</text>`;
+    if (sweep <= 250) s += `<path d="M${X(sweep)} 20 V120" stroke="#e07a1f" stroke-dasharray="3 3"/>`;
+    bSvg.innerHTML = s;
+    const n = presses.length;
+    $('#bRes').textContent = `กดจริง 1 ครั้ง → โค้ดนับว่ากด ${n} ครั้ง` + (n === 1 ? ' ✓ เพลงสลับครั้งเดียว' : ` ✗ เพลงสลับ ${n} รอบ`);
+  }
+  $('#bD').addEventListener('input', drawBounce);
+  $('#bPlay').addEventListener('click', () => {
+    sweep = 0; const start = performance.now();
+    const go = t => { sweep = Math.min(251, (t - start) / 8); drawBounce(); if (sweep < 251) requestAnimationFrame(go); };
+    requestAnimationFrame(go);
+  });
+  drawBounce();
+
+  // ---------- step 7: buffer ----------
+  const SAMPLES = [12000, 8000, -4000, -11000, -6000, 3000];
+  function drawBuf() {
+    const v = +$('#vol').value; $('#vOut').textContent = v;
+    const sc = SAMPLES.map(s => Math.trunc(s * v / 100));
+    $('#bufSong').innerHTML = SAMPLES.map((s, i) => `<span>${s}<small>song[pos+${i}]</small></span>`).join('');
+    $('#bufScaled').innerHTML = sc.map(s => `<span>${s}<small>s</small></span>`).join('');
+    $('#bufLR').innerHTML = sc.map(s => `<span class="L">${s}<small>ซ้าย</small></span><span class="R">${s}<small>ขวา</small></span>`).join('');
+  }
+  $('#vol').addEventListener('input', drawBuf);
+  drawBuf();
+
+  // ---------- step 8: simulator ----------
+  const TOTAL = 320000, RATE = 16000, CHUNK = 256;
+  const sim = { running: false, playing: true, pos: 0, pending: false, timer: 0, gen: null };
+  const serial = $('#simSerial');
+  const println = t => { serial.textContent += t + '\n'; serial.scrollTop = serial.scrollHeight; };
+  const NOTE = {
+    58: 'buttonPressed(): อ่าน D13 ดูว่ากดไหม', 59: 'playing = !playing สลับค่า', 60: 'พิมพ์ลง Serial Monitor',
+    62: 'playing เป็นจริง → เรียก playChunk()', 46: 'count = 256 ตัว', 48: 'หยิบจาก Flash × VOLUME ÷ 100',
+    52: 'i2s.write ส่งเข้าคิว → สาย D25/D26/D27 → แอมป์ → ลำโพง', 53: 'pos += 256 ขยับที่คั่น', 54: 'ถึงท้ายเพลงไหม? ถ้าใช่ pos = 0',
+    63: 'หยุดอยู่ → delay(5) รอแล้ววนใหม่'
+  };
+  function* program() {
+    println('Playing. Press the button to pause.');
+    while (true) {
+      yield 58;
+      const pressed = sim.pending; sim.pending = false;
+      if (pressed) { yield 59; sim.playing = !sim.playing; yield 60; println(sim.playing ? 'Play' : 'Pause'); }
+      if (sim.playing) {
+        yield 62; yield 46; yield 48; yield 52;
+        yield 53; sim.pos += CHUNK; yield 54; if (sim.pos >= TOTAL) sim.pos = 0;
+      } else yield 63;
+    }
+  }
+  function showVars() {
+    $('#vPlaying').textContent = sim.playing; $('#vPos').textContent = sim.pos.toLocaleString();
+    $('#vSec').textContent = (sim.pos / RATE).toFixed(1); $('#vBar').style.width = (sim.pos / TOTAL * 100) + '%';
+    hw.classList.toggle('playing', sim.running && sim.playing);
+    $$('.sig', hw).forEach(p => p.classList.toggle('flow', sim.running && sim.playing));
+  }
+  function mark(n) {
+    $$('.ln.run', code).forEach(l => l.classList.remove('run'));
+    const l = $(`.ln[data-n="${n}"]`, code);
+    if (l) { l.classList.add('run'); if (!$('#simFast').checked) code.scrollTo({ top: l.offsetTop - code.clientHeight * 0.4, behavior: 'smooth' }); }
+    if (LINE_HW[n]) focusHw(hw, LINE_HW[n] + ',btn,w-btn');
+    $('#simNow').textContent = `บรรทัด ${n}: ${LINES[n - 1].trim()}  ←  ${NOTE[n] || ''}`;
+  }
+  function stepSim() {
+    if ($('#simFast').checked) {
+      // one whole loop() round per 16 ms, like the board
+      let n; do { n = sim.gen.next().value; } while (n !== 58);
+      mark(sim.playing ? 52 : 63);
+    } else mark(sim.gen.next().value);
+    showVars();
+  }
+  function setTimer() { clearInterval(sim.timer); if (sim.running) sim.timer = setInterval(stepSim, $('#simFast').checked ? 16 : 700); }
+  $('#simRun').addEventListener('click', () => {
+    sim.running = !sim.running;
+    if (sim.running && !sim.gen) { sim.gen = program(); }
+    $('#simRun').textContent = sim.running ? '⏸ พักการจำลอง' : '▶ เริ่มต่อ';
+    if (!sim.running) { $$('.ln.run', code).forEach(l => l.classList.remove('run')); apply(current.lines, current.hw, false); }
+    setTimer(); showVars();
+  });
+  $('#simFast').addEventListener('change', setTimer);
+  const press = () => {
+    sim.pending = true;
+    const cap = $('#btnCap'); cap.setAttribute('fill', '#e07a1f'); setTimeout(() => cap.setAttribute('fill', '#111'), 250);
+    if (!sim.running) $('#simNow').textContent = 'กดปุ่มแล้ว: กด ▶ เริ่ม เพื่อดูโค้ดตอบสนอง';
+  };
+  $('#simPress').addEventListener('click', press);
+  const hwBtn = $('#hw [data-hw="btn"]');
+  hwBtn.addEventListener('click', press);
+  hwBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
+  showVars();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 4 จ่ายไฟให้แอมป์ MAX98357A จากขา VIN ของ ESP32 โดยใช้ไฟ USB">
+  <title>บทที่ 4 · ต่อไฟเลี้ยงแอมป์จาก USB</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ต่อไฟเลี้ยงแอมป์จาก USB</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 4 · ประมาณ 10 นาที</p>
+    <p class="lede">เพิ่มสาย <strong>1 เส้น</strong>: จากขา <strong>VIN</strong> ของ ESP32 ไปขา <strong>VIN</strong> ของแอมป์ ไฟ 5 V จากสาย USB-C จะไหลผ่านบอร์ด ESP32 ไปเลี้ยงแอมป์ ไม่ต้องใช้โมดูลจ่ายไฟเบรดบอร์ด</p>
+  </header>
+
+  <section class="section" aria-labelledby="idea">
+    <h2 id="idea">1. ไฟเดินทางอย่างไร</h2>
+    <figure class="wire-diagram"><pre aria-label="USB 5V เข้า ESP32 ออกที่ขา VIN ไปขา VIN แอมป์ กราวด์ใช้สายขาวเดิม">คอมพิวเตอร์ ── USB-C 5 V ──> ESP32 ──> ขา VIN ── สายแดง (ใหม่) ──> VIN แอมป์
+                                  ขา GND ── สายขาว (ต่อแล้ว) ──> GND แอมป์</pre>
+      <figcaption>ไฟบวกไปทางสายแดง แล้วกลับทางสายขาว (GND) ต้องมีครบทั้งสองเส้นแอมป์จึงทำงาน</figcaption></figure>
+    <ul>
+      <li>เมื่อเสียบ USB ขา <strong>VIN</strong> ของบอร์ดแบบนี้มักมีไฟประมาณ <strong>4.5–5 V</strong> (บอร์ดส่วนใหญ่มีไดโอดกั้นทำให้ต่ำกว่า 5 V เล็กน้อย ยังไม่ได้วัดยืนยันบนบอร์ดของคุณ)</li>
+      <li>แอมป์รับไฟได้ <strong>2.5–5.5 V</strong> ตาม <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf">เอกสาร MAX98357A</a> จึงอยู่ในช่วงที่ใช้ได้</li>
+      <li><strong>VN</strong> คนละขากับ <strong>VIN</strong>: VN คือ GPIO39 อยู่อีกปลายของแถวขา ห้ามใช้เป็นไฟ</li>
+    </ul>
+  </section>
+
+  <section class="section panel" aria-labelledby="picture">
+    <h2 id="picture">2. รูปการต่อบนเบรดบอร์ด</h2>
+    <p>หันบอร์ดให้เหมือนรูปถ่ายบทที่ 3: <strong>USB-C อยู่ซ้าย</strong> แอมป์อยู่ด้านบน ขั้วเขียวชี้ขึ้น</p>
+    <figure class="wire-diagram">
+      <svg viewBox="0 0 760 535" role="img" aria-labelledby="svg-title svg-desc" font-family="system-ui, sans-serif">
+        <title id="svg-title">สายแดงจาก ESP32 VIN ไปแอมป์ VIN</title>
+        <desc id="svg-desc">ESP32 อยู่ด้านล่าง USB-C ชี้ซ้าย ขา VIN อยู่ซ้ายสุดของแถวขาบน ติดกับ GND แอมป์อยู่ด้านบน ขา VIN อยู่ขวาสุด ติดกับ GND สายแดงใหม่วิ่งจากรูว่างในแถวเดียวกับ ESP32 VIN ไปรูว่างในแถวเดียวกับแอมป์ VIN สายขาวเดิมเชื่อม GND กับ GND</desc>
+        <defs>
+          <pattern id="holes" x="60" y="69" width="40" height="22" patternUnits="userSpaceOnUse">
+            <rect x="15" y="6" width="10" height="10" rx="2" fill="#555"/>
+          </pattern>
+        </defs>
+
+        <!-- breadboard halves -->
+        <rect x="60" y="66" width="640" height="114" rx="6" fill="#f2f0ea" stroke="#c9c4b5"/>
+        <rect x="60" y="66" width="640" height="114" fill="url(#holes)"/>
+        <rect x="60" y="182" width="640" height="14" fill="#e2ded2"/>
+        <text x="520" y="193" font-size="10" fill="#777" text-anchor="middle">ร่องกลาง: สองฝั่งไม่เชื่อมกัน</text>
+        <rect x="60" y="198" width="640" height="114" rx="6" fill="#f2f0ea" stroke="#c9c4b5"/>
+        <rect x="60" y="198" width="640" height="114" fill="url(#holes)"/>
+        <g font-size="11" fill="#777" text-anchor="end">
+          <text x="54" y="84">j</text><text x="54" y="106">i</text><text x="54" y="128">h</text><text x="54" y="150">g</text><text x="54" y="172">f</text>
+          <text x="54" y="216">e</text><text x="54" y="238">d</text><text x="54" y="260">c</text><text x="54" y="282">b</text><text x="54" y="304">a</text>
+        </g>
+
+        <!-- joined strips highlighted -->
+        <rect x="626" y="70" width="28" height="108" rx="6" fill="#d9363e" opacity=".18"/>
+        <rect x="66" y="202" width="28" height="108" rx="6" fill="#d9363e" opacity=".18"/>
+
+        <!-- amplifier -->
+        <rect x="380" y="6" width="280" height="88" rx="6" fill="#2e2a6b"/>
+        <rect x="470" y="10" width="70" height="26" rx="3" fill="#3fae5a"/>
+        <text x="476" y="28" font-size="12" fill="#fff">−</text><text x="526" y="28" font-size="12" fill="#fff">+</text>
+        <text x="560" y="28" font-size="11" fill="#fff">MAX98357A</text>
+        <g font-size="10.5" fill="#fff" text-anchor="middle">
+          <text x="400" y="66">LRC</text><text x="440" y="66">BCLK</text><text x="480" y="66">DIN</text><text x="520" y="66">GAIN</text><text x="560" y="66">SD</text><text x="600" y="66">GND</text><text x="640" y="66" font-weight="700" fill="#ffb3b3">VIN</text>
+        </g>
+        <g fill="#d6b35a"><circle cx="400" cy="80" r="5"/><circle cx="440" cy="80" r="5"/><circle cx="480" cy="80" r="5"/><circle cx="520" cy="80" r="5"/><circle cx="560" cy="80" r="5"/><circle cx="600" cy="80" r="5"/><circle cx="640" cy="80" r="5"/></g>
+
+        <!-- ESP32 -->
+        <rect x="56" y="290" width="608" height="150" rx="8" fill="#1d1d1f"/>
+        <rect x="20" y="335" width="48" height="40" rx="6" fill="#b8bcc2"/>
+        <text x="44" y="359" font-size="10" fill="#222" text-anchor="middle">USB-C</text>
+        <rect x="390" y="335" width="190" height="90" rx="4" fill="#c7c9cc"/>
+        <text x="485" y="385" font-size="13" fill="#333" text-anchor="middle">ESP-32</text>
+        <g fill="#d6b35a"><circle cx="80" cy="300" r="5"/><circle cx="120" cy="300" r="5"/><circle cx="160" cy="300" r="5"/><circle cx="200" cy="300" r="5"/><circle cx="240" cy="300" r="5"/><circle cx="280" cy="300" r="5"/><circle cx="320" cy="300" r="5"/><circle cx="360" cy="300" r="5"/><circle cx="400" cy="300" r="5"/><circle cx="440" cy="300" r="5"/><circle cx="480" cy="300" r="5"/><circle cx="520" cy="300" r="5"/><circle cx="560" cy="300" r="5"/><circle cx="600" cy="300" r="5"/><circle cx="640" cy="300" r="5"/></g>
+        <g font-size="10.5" fill="#fff" text-anchor="middle">
+          <text x="80" y="322" font-weight="700" fill="#ffb3b3">VIN</text><text x="120" y="322">GND</text><text x="160" y="322">D13</text><text x="200" y="322">D12</text><text x="240" y="322">D14</text><text x="280" y="322">D27</text><text x="320" y="322">D26</text><text x="360" y="322">D25</text><text x="400" y="322">D33</text><text x="440" y="322">D32</text><text x="480" y="322">D35</text><text x="520" y="322">D34</text><text x="560" y="322">VN</text><text x="600" y="322">VP</text><text x="640" y="322">EN</text>
+        </g>
+        <text x="560" y="352" font-size="16" fill="#ff6b6b" text-anchor="middle">✕</text>
+
+        <!-- existing wires, faded -->
+        <g fill="none" stroke-width="5" stroke-linecap="round" opacity=".35">
+          <path d="M320 256 C320 200 400 180 400 124" stroke="#2a8c3c"/>
+          <path d="M360 256 C360 200 440 180 440 124" stroke="#2456c7"/>
+          <path d="M280 256 C280 200 480 180 480 124" stroke="#d9b600"/>
+        </g>
+        <path d="M120 234 C120 150 600 210 600 146" fill="none" stroke="#9a9a9a" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 9"/>
+        <rect x="150" y="186" width="118" height="22" rx="4" fill="#fff" stroke="#bbb"/><text x="209" y="201" font-size="11" fill="#555" text-anchor="middle">สายขาว GND (ต่อแล้ว)</text>
+
+        <!-- NEW red wire -->
+        <path d="M80 212 C80 120 640 230 640 146" fill="none" stroke="#d9363e" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="80" cy="212" r="8" fill="#fff" stroke="#d9363e" stroke-width="3"/>
+        <circle cx="640" cy="146" r="8" fill="#fff" stroke="#d9363e" stroke-width="3"/>
+        <text x="80" y="217" font-size="11" font-weight="700" fill="#d9363e" text-anchor="middle">1</text>
+        <text x="640" y="151" font-size="11" font-weight="700" fill="#d9363e" text-anchor="middle">2</text>
+
+        <!-- callouts -->
+        <g font-size="13" fill="#18312d">
+          <text x="24" y="492">① ปลายแดงหนึ่ง: รูว่างในแถวเลขเดียวกับขา <tspan font-weight="700">VIN ของ ESP32</tspan> (ซ้ายสุด ติดกับ GND)</text>
+          <text x="24" y="514">② อีกปลาย: รูว่างในแถวเลขเดียวกับขา <tspan font-weight="700">VIN ของแอมป์</tspan> (ขวาสุด ถัดจากสายขาว)</text>
+        </g>
+        <rect x="24" y="452" width="14" height="14" rx="3" fill="#d9363e" opacity=".25"/><text x="44" y="464" font-size="12" fill="#d9363e">แถบแดงจาง = 5 รูในเลขเดียวกันที่เชื่อมกัน</text>
+      </svg>
+      <figcaption><strong>สายแดงเส้นหนา</strong> คือเส้นใหม่ เส้นจางคือสายที่ต่อไว้แล้วในบทที่ 2 ภาพนี้วาดประกอบ ไม่ได้นับเลขรูจริง ใช้ตำแหน่ง “ถัดจากสายขาว” บนบอร์ดจริงเป็นหลัก</figcaption>
+    </figure>
+    <p class="small"><strong>รูไหนเชื่อมกัน:</strong> บนเบรดบอร์ดนี้ รู 5 รูในเลขเดียวกัน (a–e หรือ f–j) เชื่อมกันเป็นแถบเดียว ขาแอมป์เสียบอยู่ที่รู j สายจึงเสียบรู f–i ในแถบเดียวกันได้ ขา ESP32 เสียบอยู่ที่รู a สายจึงเสียบรู b–e ในแถบเดียวกันได้</p>
+  </section>
+
+  <section class="section" aria-labelledby="photo">
+    <h2 id="photo">ภาพจริง: ชื่อขาบนบอร์ดนี้</h2>
+    <figure class="assembly-photo">
+      <img src="../../equipments/images/esp32-amp-vin-wire-closeup.jpeg" alt="ภาพใกล้ ESP32 และแอมป์ MAX98357A บนเบรดบอร์ด ขาซ้ายสุดของ ESP32 พิมพ์ว่า VN ติดกับ GND มีแผ่นทองแดงเหลี่ยม แอมป์มีขา Vin ขวาสุดถัดจาก GND มีสายขาวสองเส้นวิ่งคู่กันจากฝั่ง ESP32 ไปฝั่งแอมป์">
+      <figcaption>บอร์ดนี้พิมพ์ขา VIN ว่า <strong>VN</strong> (ซ้ายสุด ติด GND มีแผ่นทองแดงเหลี่ยม) ส่วน <strong>VN</strong> อีกตัวข้าง VP คือ GPIO39 ห้ามใช้ ในภาพสายขาวสองเส้นคือ GND และไฟ ซึ่งแยกด้วยตาไม่ออก ถ้าเปลี่ยนสายไฟเป็นสีแดงได้จะดีกว่า และต้องไล่ปลายสายให้แน่ใจก่อนเสียบ USB</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="do">
+    <h2 id="do">3. ลงมือ</h2>
+    <ol class="steps">
+      <li><strong>ถอด USB-C</strong> ออกก่อน และวางโมดูลจ่ายไฟเบรดบอร์ดไว้ข้างนอก ห้ามจ่ายไฟสองทางพร้อมกัน</li>
+      <li>ใช้สาย <strong>สีแดง</strong> (สีแดงช่วยจำว่าเป็นไฟบวก) เสียบปลาย ① ในแถบเดียวกับ <strong>ESP32 VIN</strong> ซึ่งเป็นขาซ้ายสุดของแถวบน ติดกับขาที่สายขาวต่ออยู่ <span class="small">(บนบอร์ดนี้พิมพ์ย่อว่า <strong>VN</strong> ข้าง GND และขาตัวนี้มีแผ่นทองแดงเหลี่ยม ส่วน VN อีกตัวที่อยู่ข้าง VP คือ GPIO39 ห้ามใช้)</span></li>
+      <li>เสียบปลาย ② ในแถบเดียวกับ <strong>แอมป์ VIN</strong> ซึ่งเป็นขาขวาสุด ถัดจากแถบที่สายขาวเสียบอยู่</li>
+      <li>ตรวจก่อนเสียบ USB: สายแดงต้อง<strong>ไม่</strong>อยู่แถบเดียวกับ GND, 3V3 หรือ VN และเศษโลหะไม่อยู่บนบอร์ด สายลำโพงแดง/ดำไม่แตะกัน</li>
+      <li>เสียบ USB-C เข้าคอมพิวเตอร์ ไฟ LED สีแดงบน ESP32 ควรติด ถ้ามีกลิ่นไหม้ หรือชิ้นไหนร้อนผิดปกติ <strong>ถอด USB ทันที</strong></li>
+      <li>ถ้ามีมัลติมิเตอร์: ตั้ง DC V แตะสายดำที่ GND สายแดงที่ VIN แอมป์ ควรอ่านได้ประมาณ <strong>4.5–5 V</strong></li>
+    </ol>
+    <p class="notice"><strong>ยังไม่มีเสียงเป็นเรื่องปกติ:</strong> แอมป์จะเงียบจนกว่า ESP32 ส่งสัญญาณเสียงผ่าน BCLK/LRC/DIN ซึ่งต้องใช้โค้ดในบทถัดไป</p>
+    <p class="small"><strong>ข้อจำกัดของไฟ USB:</strong> พอร์ต USB จ่ายกระแสได้จำกัด ถ้าเปิดลำโพง 4 Ω ดังมาก แอมป์อาจดึงกระแสจนไฟตก ESP32 จะรีเซ็ตเอง ตอนทดสอบเราจะเริ่มจากเสียงเบาในโค้ด</p>
+  </section>
+
+  <section class="section" aria-labelledby="recall">
+    <h2 id="recall">ทวนความจำ</h2>
+    <details><summary>สายแดงเส้นใหม่ต่อจากขาไหนไปขาไหน?</summary><p>จาก <strong>ESP32 VIN</strong> ไป <strong>แอมป์ VIN</strong></p></details>
+    <details><summary>ทำไมแอมป์ต้องมีสายขาว GND ด้วย?</summary><p>ไฟต้องมีทางกลับ และ ESP32 กับแอมป์ต้องใช้กราวด์อ้างอิงเดียวกันเพื่ออ่านสัญญาณเสียงให้ถูก</p></details>
+    <details><summary>เสียบ USB แล้วยังไม่มีเสียง ผิดไหม?</summary><p><strong>ไม่ผิด</strong> ยังไม่มีโค้ดส่งเสียง</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> เสียบ USB แล้วไฟ ESP32 ติด ไม่มีอะไรร้อน และคุณชี้ได้ว่าสายแดงต่อ VIN → VIN</p>
+    <p>ต่อเสร็จแล้วถ่ายรูปมุมบนให้ผมดูก่อนเสียบ USB ได้ ผมจะช่วยตรวจว่าสายแดงอยู่ถูกแถบ</p>
+  </section>
+  <footer><a href="0003-connect-speaker.html">← บทที่ 3</a> · <a href="0005-test-tone.html">บทที่ 5 →</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

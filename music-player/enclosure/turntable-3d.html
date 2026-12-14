@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เครื่องเล่นติดตู้เย็น — ภาพ 3D แบบเหมือนจริง</title>
+<style>
+  body { font-family: -apple-system, "Sukhumvit Set", "Noto Sans Thai", sans-serif; margin: 24px auto; max-width: 960px; padding: 0 16px; color: #222; background: #fafaf8; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  p.sub { margin: 0 0 14px; color: #666; font-size: 14px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  button { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid #bbb; border-radius: 8px; background: #fff; cursor: pointer; }
+  button.on { background: #e8e6df; }
+  #view { position: relative; width: 100%; height: 560px; border-radius: 12px; background: #e9e7e1; cursor: grab; touch-action: none; overflow: hidden; }
+  #lbl { position: absolute; inset: 0; pointer-events: none; display: none; }
+  .L { position: absolute; transform: translate(-50%, -120%); font-size: 12px; line-height: 1.3; padding: 3px 7px; border-radius: 6px; background: #fff; border: 1px solid #ccc; white-space: nowrap; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: 14px; color: #555; flex-wrap: wrap; }
+  .row input[type=range] { flex: 1; min-width: 160px; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+  .stats div { background: #efede7; border-radius: 8px; padding: 8px 12px; }
+  .stats b { font-weight: 500; font-size: 16px; display: block; }
+  #err { color: #a32d2d; }
+</style>
+</head>
+<body>
+<h1>เครื่องเล่นติดตู้เย็น: ภาพ 3D แบบเหมือนจริง</h1>
+<p class="sub">ลากเมาส์เพื่อหมุนดู · ล้อเมาส์เพื่อซูม · ขนาดเป็นค่าประมาณ ต้องวัดของจริงก่อนตัด</p>
+<div class="bar">
+  <button onclick="preset('all')">มุมรวม</button>
+  <button onclick="preset('gear')">ซูมเฟือง</button>
+  <button onclick="preset('bearing')">ซูมแบริ่ง</button>
+  <button onclick="preset('side')">มองด้านข้าง</button>
+  <button onclick="preset('back')">มองจากด้านหลัง</button>
+  <button id="cut" onclick="toggleCut()">ตัดครึ่ง: ปิด</button>
+</div>
+<div id="view"><div id="lbl"></div></div>
+<div class="row">
+  <span>ประกอบ</span><input type="range" id="ex" min="0" max="100" step="1" value="0"><span>แยกชิ้น</span>
+  <label><input type="checkbox" id="spin" checked> หมุน</label>
+  <label><input type="checkbox" onchange="lbl.style.display=this.checked?'block':'none'"> แสดงชื่อชิ้นส่วน</label>
+</div>
+<div class="stats" id="stats"></div>
+<p id="err"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if (!window.THREE) document.getElementById('err').textContent = 'โหลด three.js ไม่ได้: ต้องต่ออินเทอร์เน็ตตอนเปิดไฟล์นี้';
+// ---------- scene ----------
+const el=document.getElementById('view'),lbl=document.getElementById('lbl'),H=560;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(el.clientWidth,H);el.insertBefore(R.domElement,lbl);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(32,el.clientWidth/H,0.1,300);C.position.set(0,0,72);
+S.add(new THREE.HemisphereLight(0xffffff,0x8a857a,0.85));
+const d1=new THREE.DirectionalLight(0xffffff,0.55);d1.position.set(20,25,40);S.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.25);d2.position.set(-25,-10,-30);S.add(d2);
+const pivot=new THREE.Group();S.add(pivot);const root=new THREE.Group();pivot.add(root);
+const clip=[new THREE.Plane(new THREE.Vector3(0,-1,0),0)]; // "ตัดครึ่ง": cuts away the top half (y>0 of the model)
+// ---------- helpers (units: cm, +z points away from the fridge) ----------
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.75,metalness:0,clippingPlanes:clip,side:THREE.DoubleSide},o));
+const METAL=c=>M(c,{roughness:0.35,metalness:0.45});
+const mesh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+const boxM=(w,h,d,m,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
+const cylZ=(r,h,m,x=0,y=0,z=0,seg=48)=>{const o=mesh(new THREE.CylinderGeometry(r,r,h,seg),m,x,y,z);o.rotation.x=Math.PI/2;return o};
+const extrude=(shape,h,m,z)=>mesh(new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:48}),m,0,0,z); // z = back face
+const circ=(x,y,r)=>{const p=new THREE.Path();p.absarc(x,y,r,0,Math.PI*2,true);return p};
+const rectShape=(x0,y0,x1,y1)=>{const s=new THREE.Shape();s.moveTo(x0,y0);s.lineTo(x1,y0);s.lineTo(x1,y1);s.lineTo(x0,y1);s.lineTo(x0,y0);return s};
+const rectPath=(x0,y0,x1,y1)=>{const p=new THREE.Path();p.moveTo(x0,y0);p.lineTo(x0,y1);p.lineTo(x1,y1);p.lineTo(x1,y0);p.lineTo(x0,y0);return p};
+const slotPath=(x0,x1,y,r)=>{const p=new THREE.Path();p.absarc(x1,y,r,-Math.PI/2,Math.PI/2,false);p.absarc(x0,y,r,Math.PI/2,Math.PI*1.5,false);return p};
+const annulus=(ro,ri,h,m,z)=>{const s=new THREE.Shape();s.absarc(0,0,ro,0,Math.PI*2,false);s.holes.push(circ(0,0,ri));return extrude(s,h,m,z)};
+const hexNut=(m,x,y,z,r=0.32,h=0.24)=>cylZ(r,h,m,x,y,z,6);
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
+const facedBox=(w,h,d,side,faceTex,x,y,z)=>{const s=M(side);const f=new THREE.MeshStandardMaterial({map:faceTex,roughness:0.6,clippingPlanes:clip});return mesh(new THREE.BoxGeometry(w,h,d),[s,s,s,s,f,s],x,y,z)};
+const layers=[];function layer(step,spin=0){const g=new THREE.Group();g.userData={step,spin};root.add(g);layers.push(g);return g}
+const L=[];function label(g,txt,x,y,z){const d=document.createElement('div');d.className='L';d.textContent=txt;lbl.appendChild(d);L.push({g,d,p:new THREE.Vector3(x,y,z)})}
+// ---------- dimensions ----------
+const Z={fridge:0,backB:0.3,backF:0.8,frontB:3.7,frontF:4.2,brgTop:5.0,platF:5.5};
+const PR=5.8;                 // platter radius (11.6 cm): Post-it-size card (7.6 cm) on a 3" square bearing
+const NT=96,pitch=2*Math.PI*PR/NT,NP=31,PRp=NP*pitch/(2*Math.PI); // drawn tooth counts (real: ~235 on platter, 60 on pulley)
+const BELT=PR+0.06,MX=BELT+PRp+0.02;      // pulley centre x so the teeth interleave
+const MB=MX+0.8;                          // 28BYJ-48 body centre: its shaft is 8 mm off-centre
+const RCY=1.2;                            // RC522 board centre y, so the antenna loop centre is on the axis
+const cardboard=0xc9a26b,cardboardDark=0xb48a55,steel=0xb8bcc2,zinc=0xd4d6d8,wood=0xd9b27c;
+// ---------- textures ----------
+const tRC=tex(400,600,(g,w,h)=>{g.fillStyle='#1d4e89';g.fillRect(0,0,w,h);
+  g.fillStyle='#e9e9e9';for(let i=0;i<8;i++){g.beginPath();g.arc(80+i*34,22,9,0,7);g.fill()}
+  g.fillStyle='#111';g.fillRect(170,130,64,64);g.fillStyle='#cfd3d6';g.fillRect(300,60,38,80);
+  g.fillStyle='#d8d8d8';[[25,130],[375,130],[30,565],[370,565]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,14,0,7);g.fill()});
+  g.strokeStyle='#6f9bd6';g.lineWidth=7;for(let i=0;i<4;i++){const m=40+i*16;g.strokeRect(m,270+i*16,w-2*m,270-i*32)}
+  g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('RFID-RC522',200,590)});
+const tULN=tex(350,320,(g,w,h)=>{g.fillStyle='#1f7a3a';g.fillRect(0,0,w,h);g.fillStyle='#f4f4f0';g.fillRect(40,90,140,40);
+  g.fillStyle='#111';g.fillRect(40,170,200,60);g.fillStyle='#e43';for(let i=0;i<4;i++){g.beginPath();g.arc(60+i*40,40,14,0,7);g.fill()}
+  g.fillStyle='#fff';g.font='20px sans-serif';g.fillText('ULN2003',70,205)});
+const tArt=tex(512,512,(g,w,h)=>{g.fillStyle='#e8573a';g.fillRect(0,0,w,h);const c=['#f2c14e','#2b6cb0','#1a1a1a','#f7f3e8'];
+  for(let i=0;i<9;i++){g.strokeStyle=c[i%4];g.lineWidth=14;g.beginPath();g.arc(256,256,140+i*13,0,7);g.stroke()}
+  g.fillStyle='#f7f3e8';g.font='bold 44px sans-serif';g.textAlign='center';g.fillText('SONG 01',256,70)});
+// ---------- fridge + back ----------
+const gF=layer(-1.6);gF.add(boxM(34,30,0.6,M(0xf2f2f0,{roughness:0.4}),2,0,Z.fridge-0.3));
+gF.add(boxM(1.2,22,1.2,M(0xdcdcdc,{roughness:0.3}),-14,0,0.4));label(gF,'ประตูตู้เย็น (เหล็กพ่นสี)',-12,12,0);
+const gMag=layer(-0.8);[[-6.8,-6.8],[-6.8,6.8],[10.8,-6.8],[10.8,6.8]].forEach(([x,y])=>gMag.add(cylZ(0.6,0.3,METAL(0x9ea3a8),x,y,0.15)));
+label(gMag,'แม่เหล็กนีโอดีเมียม (ติดที่มุมหลัง)',10.8,6.8,0.15);
+const gBack=layer(0);gBack.add(boxM(20,16,0.5,M(cardboard),2,0,(Z.backB+Z.backF)/2));label(gBack,'แผ่นหลัง ฟิวเจอร์บอร์ด 5 มม.',-6,-7.5,0.8);
+const gPost=layer(0.9);[[-7.4,-7.4],[-7.4,7.4],[11.4,-7.4],[11.4,7.4]].forEach(([x,y])=>gPost.add(boxM(1.2,1.2,Z.frontB-Z.backF,M(cardboardDark),x,y,(Z.frontB+Z.backF)/2)));
+label(gPost,'เสามุม (กำหนดความลึกกล่อง)',11.4,-7.4,2);
+const gULN=layer(0.3);gULN.add(facedBox(3.5,3.2,0.16,0x1f7a3a,tULN,9.6,-5.4,Z.backF+0.08));label(gULN,'บอร์ด ULN2003',9.6,-5.4,1);
+// ---------- RC522 on chopstick standoffs ----------
+const gStick=layer(1.3);const rcBack=Z.frontF-0.05-0.16;
+[[-1.75,RCY+1.7],[1.75,RCY+1.7],[-1.7,RCY-2.65],[1.7,RCY-2.65]].forEach(([x,y])=>gStick.add(cylZ(0.22,rcBack-Z.backF,M(wood),x,y,(rcBack+Z.backF)/2,12)));
+label(gStick,'เสายกจากตะเกียบไม้ (ห้ามใช้น็อตเหล็ก)',-1.7,RCY-2.65,2.2);
+const gRC=layer(2.2);gRC.add(facedBox(4,6,0.16,0x1d4e89,tRC,0,RCY,rcBack+0.08));
+for(let i=0;i<8;i++)gRC.add(boxM(0.06,0.06,0.9,M(0xc9a640,{metalness:0.5}),-1.2+i*0.34,RCY+2.78,rcBack-0.45));
+gRC.add(boxM(2.7,0.25,0.25,M(0x111111),0,RCY+2.78,rcBack-0.12));
+label(gRC,'RC522: ขดลวดอยู่ตรงแกนจาน',1.6,0,rcBack+0.2);
+const beam=cylZ(1.25,1,new THREE.MeshBasicMaterial({color:0xffc400,transparent:true,opacity:0.4,clippingPlanes:clip}),0,0,0,32);root.add(beam);
+// ---------- front plate with holes ----------
+const fs=rectShape(-8,-8,12,8);
+fs.holes.push(rectPath(-2.15,RCY-3.15,2.15,RCY+3.15));   // RC522 window
+fs.holes.push(slotPath(MB-0.5,MB+0.5,0,1.5));            // motor body: slot so the gear mesh can be adjusted
+fs.holes.push(slotPath(MB-0.5,MB+0.5,1.75,0.2));         // motor ear bolts
+fs.holes.push(slotPath(MB-0.5,MB+0.5,-1.75,0.2));
+[[-3.25,-3.25],[-3.25,3.25],[3.25,-3.25],[3.25,3.25]].forEach(([x,y])=>fs.holes.push(circ(x,y,0.18)));
+const gFront=layer(3.0);gFront.add(extrude(fs,Z.frontF-Z.frontB,M(0xd3ad74),Z.frontB));
+label(gFront,'แผ่นหน้า: ช่อง RC522 + ร่องเลื่อนมอเตอร์',-5,-7,4.2);
+// ---------- lazy-susan bearing (3" square) ----------
+const plate=(holes)=>{const s=rectShape(-3.8,-3.8,3.8,3.8);s.holes.push(circ(0,0,2.0));holes.forEach(([x,y])=>s.holes.push(circ(x,y,0.2)));return s};
+const cornerH=[[-3.25,-3.25],[-3.25,3.25],[3.25,-3.25],[3.25,3.25]],midH=[[0,3.45],[0,-3.45],[3.45,0],[-3.45,0]];
+const gBB=layer(4.0);gBB.add(extrude(plate(cornerH),0.12,METAL(zinc),Z.frontF));
+const raceB=new THREE.Mesh(new THREE.TorusGeometry(2.75,0.15,10,72),METAL(zinc));raceB.position.z=Z.frontF+0.14;gBB.add(raceB);
+label(gBB,'แบริ่ง lazy-susan 3" แผ่นล่าง (ยึดแผ่นหน้า)',-3.8,-3.8,4.3);
+const gBolt1=layer(3.5);cornerH.forEach(([x,y])=>{gBolt1.add(hexNut(METAL(steel),x,y,Z.frontF+0.25,0.3,0.18));gBolt1.add(cylZ(0.15,1.3,METAL(steel),x,y,Z.frontF-0.4,12));
+  gBolt1.add(cylZ(0.42,0.05,METAL(steel),x,y,Z.frontB-0.03));gBolt1.add(hexNut(METAL(steel),x,y,Z.frontB-0.18))});
+label(gBolt1,'น็อต M3 + แหวน + ตัวเมีย (หลังแผ่นหน้า)',3.25,-3.25,Z.frontB-0.2);
+const gBalls=layer(4.6,0.5);for(let i=0;i<18;i++){const a=i/18*Math.PI*2;gBalls.add(mesh(new THREE.SphereGeometry(0.22,12,8),METAL(0xe6e8ea),2.75*Math.cos(a),2.75*Math.sin(a),(Z.frontF+Z.brgTop)/2))}
+label(gBalls,'ลูกปืนเหล็ก',2.75,0,4.6);
+const gBT=layer(5.2,1);gBT.add(extrude(plate(midH),0.12,METAL(zinc),Z.brgTop-0.12));
+const raceT=new THREE.Mesh(new THREE.TorusGeometry(2.75,0.15,10,72),METAL(zinc));raceT.position.z=Z.brgTop-0.14;gBT.add(raceT);
+label(gBT,'แผ่นบน (หมุนไปกับจาน)',3.8,3.8,5);
+const gBolt2=layer(5.8,1);midH.forEach(([x,y])=>{gBolt2.add(cylZ(0.32,0.08,METAL(steel),x,y,Z.platF+0.04,24));gBolt2.add(cylZ(0.15,1.1,METAL(steel),x,y,Z.platF-0.5,12));
+  gBolt2.add(hexNut(METAL(steel),x,y,Z.brgTop-0.25,0.3,0.18))});
+label(gBolt2,'น็อตยึดจาน → แผ่นบน',0,-3.45,Z.platF);
+// ---------- platter with GT2 belt rim ----------
+const gPlat=layer(6.6,1);
+gPlat.add(cylZ(PR,Z.platF-Z.brgTop,M(0xd8b57f),0,0,(Z.platF+Z.brgTop)/2,96));
+gPlat.add(annulus(PR,PR-0.25,Z.brgTop-4.35,M(cardboardDark),4.35));   // skirt that carries the belt down to pulley level
+gPlat.add(annulus(4.2,3.9,0.3,M(cardboardDark),Z.platF));              // lip that centres the card
+gPlat.add(annulus(3.75,2.05,0.03,METAL(0x9aa0a6),Z.platF));           // adhesive steel tape for the magnet card
+const beltZ=4.45,beltW=0.6;gPlat.add(annulus(BELT,PR,beltW,M(0x1b1b1b,{roughness:0.9}),beltZ));
+const toothM=M(0x1b1b1b,{roughness:0.9});
+for(let i=0;i<NT-1;i++){const a=i/NT*Math.PI*2,t=boxM(0.12,pitch*0.5,beltW,toothM,(BELT+0.06)*Math.cos(a),(BELT+0.06)*Math.sin(a),beltZ+beltW/2);t.rotation.z=a;gPlat.add(t)} // one tooth missing = the belt seam
+label(gPlat,'จาน Ø11.6 ซม. (ฟิวเจอร์บอร์ด) + ขอบกระโปรง',-PR,0,5.5);
+label(gPlat,'สายพาน GT2 ติดรอบขอบ ฟันหันออก',0,-PR-0.2,4.8);
+label(gPlat,'เทปเหล็ก (ให้การ์ดแม่เหล็กดูด)',0,3,5.6);
+// ---------- card ----------
+const gCard=layer(8,1);
+gCard.add(annulus(3.8,2.0,0.1,M(0x3b302a),Z.platF+0.03));
+const art=new THREE.Mesh(new THREE.RingGeometry(2.0,3.8,64),new THREE.MeshStandardMaterial({map:tArt,roughness:0.5,clippingPlanes:clip,side:THREE.DoubleSide}));art.position.z=Z.platF+0.135;gCard.add(art);
+gCard.add(cylZ(1.25,0.03,M(0xf6f3ea),0,0,Z.platF+0.05,32));
+label(gCard,'การ์ด 7.6 ซม. (ขนาดโพสต์อิท): ยางแม่เหล็ก + ภาพปก',3,-1,5.7);label(gCard,'สติกเกอร์ RFID ในรูกลาง',0,0,5.6);
+// ---------- 28BYJ-48 + GT2 pulley ----------
+const gMot=layer(1.6);
+gMot.add(cylZ(1.4,1.9,METAL(0xc4c7ca),MB,0,Z.frontF-0.95));
+const ear=new THREE.Shape();ear.absarc(MB,1.75,0.35,0,Math.PI,false);ear.absarc(MB,-1.75,0.35,Math.PI,Math.PI*2,false);ear.holes.push(circ(MB,1.75,0.21));ear.holes.push(circ(MB,-1.75,0.21));
+gMot.add(extrude(ear,0.1,METAL(0xc4c7ca),Z.frontF));
+gMot.add(cylZ(0.45,0.15,METAL(0xc4c7ca),MX,0,Z.frontF+0.175,24));
+gMot.add(cylZ(0.25,1.05,METAL(0xd9d9d9),MX,0,Z.frontF+0.25+0.525,16));
+gMot.add(boxM(0.7,1.6,1.3,M(0x3a7bd5),MB+1.65,0,Z.frontF-1.1));
+[0x2b6cb0,0xe46aa0,0xf2c14e,0xf28c28,0xdd3333].forEach((c,i)=>{const o=(i-2)*0.12;const cur=new THREE.CatmullRomCurve3([new THREE.Vector3(MB+2.0,o,Z.frontF-1.1),new THREE.Vector3(MB+3.0,-1+o,2.6),new THREE.Vector3(MB+2.2,-4+o,1.6),new THREE.Vector3(9.6+o,-4.0,Z.backF+0.2)]);
+  gMot.add(new THREE.Mesh(new THREE.TubeGeometry(cur,40,0.05,6,false),M(c)))});
+[1.75,-1.75].forEach(y=>gMot.add(cylZ(0.3,0.1,METAL(steel),MB,y,Z.frontF+0.15,24)));
+label(gMot,'มอเตอร์ 28BYJ-48 (ตัวมอเตอร์ลอดรูไปข้างหลัง)',MB,-1.5,Z.frontF-1);
+label(gMot,'น็อตหูมอเตอร์ในร่องยาว (เลื่อนปรับระยะเฟืองได้)',MB,1.75,Z.frontF+0.2);
+const gPul=layer(5.0);const pul=new THREE.Group();pul.position.set(MX,0,0);gPul.add(pul);const al=METAL(0xd0d3d6);
+pul.add(cylZ(PRp,beltW,al,0,0,beltZ+beltW/2,48));
+for(let j=0;j<NP;j++){const a=j/NP*Math.PI*2,t=boxM(0.12,pitch*0.5,beltW,al,(PRp+0.06)*Math.cos(a),(PRp+0.06)*Math.sin(a),beltZ+beltW/2);t.rotation.z=a;pul.add(t)}
+pul.add(cylZ(PRp+0.35,0.06,al,0,0,beltZ-0.03,48));pul.add(cylZ(PRp+0.35,0.06,al,0,0,beltZ+beltW+0.03,48));
+pul.add(cylZ(0.8,0.5,al,0,0,beltZ+beltW+0.31,32));
+pul.add(mesh(new THREE.CylinderGeometry(0.12,0.12,0.3,8),M(0x222222),0,0.85,beltZ+beltW+0.31));
+label(gPul,'GT2 pulley 60 ฟัน รู 5 มม.',MX,PRp+0.5,5.2);label(gPul,'สกรูตัวหนอน → ขันลงด้านแบนของแกน',MX,0.9,5.4);
+// ---------- stats ----------
+const readGap=(Z.platF+0.05)-(Z.frontF-0.05);
+document.getElementById('stats').innerHTML=
+ `<div>RC522 → สติกเกอร์<b>≈ ${readGap.toFixed(1)} ซม.</b>ควรไม่เกิน ~2 ซม.</div>`+
+ `<div>ตู้เย็น → RC522<b>≈ ${rcBack.toFixed(1)} ซม.</b>ควรไม่ต่ำกว่า ~2 ซม.</div>`+
+ `<div>ความลึกทั้งเครื่อง<b>≈ ${(Z.platF+0.4).toFixed(1)} ซม.</b>จากผิวตู้เย็น</div>`+
+ `<div>จานหมุน (pulley 60 ฟัน, มอเตอร์ 15 rpm)<b>≈ ${(15*60/Math.round(Math.PI*PR*10)).toFixed(1)} rpm</b>ค่าประมาณ ยังไม่ได้วัด</div>`;
+// ---------- real section view: stencil caps fill each cut part with its own colour ----------
+const baseClip=new THREE.Plane(new THREE.Vector3(0,-1,0),0),capRoot=new THREE.Group();root.add(capRoot);const capParts=[];
+(()=>{const meshes=[];root.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!['RingGeometry','TubeGeometry'].includes(o.geometry.type))meshes.push(o)}); // only closed solids can be capped
+ const pg=new THREE.PlaneGeometry(80,80),st={depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,clippingPlanes:clip};
+ meshes.forEach((o,i)=>{const n=i*3+1;
+  const b=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide,stencilFail:THREE.IncrementWrapStencilOp,stencilZFail:THREE.IncrementWrapStencilOp,stencilZPass:THREE.IncrementWrapStencilOp},st)));
+  const f=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial(Object.assign({side:THREE.FrontSide,stencilFail:THREE.DecrementWrapStencilOp,stencilZFail:THREE.DecrementWrapStencilOp,stencilZPass:THREE.DecrementWrapStencilOp},st)));
+  b.renderOrder=f.renderOrder=n;o.add(b);o.add(f);
+  const m0=Array.isArray(o.material)?o.material[0]:o.material;
+  const cap=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({color:m0.color.clone().multiplyScalar(0.85),roughness:0.9,side:THREE.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.ReplaceStencilOp,stencilZFail:THREE.ReplaceStencilOp,stencilZPass:THREE.ReplaceStencilOp}));
+  cap.rotation.x=-Math.PI/2;cap.renderOrder=n+1;cap.onAfterRender=r=>r.clearStencil();capRoot.add(cap);
+  o.renderOrder=n+2;capParts.push(b,f,cap)});
+ capParts.forEach(p=>p.visible=false)})();
+// ---------- controls ----------
+let ex=0,spin=true,cut=false,ang=0;
+document.getElementById('ex').oninput=e=>ex=e.target.value/100;document.getElementById('spin').onchange=e=>spin=e.target.checked;
+function toggleCut(){cut=!cut;R.localClippingEnabled=cut;capParts.forEach(p=>p.visible=cut);const b=document.getElementById('cut');b.textContent='ตัดครึ่ง: '+(cut?'เปิด':'ปิด');b.classList.toggle('on',cut)}
+const P={all:{rx:-0.35,ry:0.6,z:58,f:[2,0,3]},gear:{rx:-0.25,ry:0.35,z:22,f:[MX-1,0,4.8]},bearing:{rx:-0.45,ry:0.5,z:24,f:[0,0,4.6]},side:{rx:0,ry:1.5,z:50,f:[2,0,3]},back:{rx:-0.2,ry:Math.PI-0.5,z:60,f:[2,0,2]}};
+let T=Object.assign({},P.all);function preset(k){T=Object.assign({},P[k])}
+pivot.rotation.set(T.rx,T.ry,0);root.position.set(-2,0,-3);
+let drag=null;el.onpointerdown=e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};el.onpointerup=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;T.ry+=(e.clientX-drag[0])*0.01;T.rx+=(e.clientY-drag[1])*0.01;drag=[e.clientX,e.clientY]};
+el.addEventListener('wheel',e=>{e.preventDefault();T.z=Math.min(120,Math.max(10,T.z*(1+e.deltaY*0.001)))},{passive:false});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,v=new THREE.Vector3(),k=0.12;
+function loop(){
+  pivot.rotation.x+=(T.rx-pivot.rotation.x)*k;pivot.rotation.y+=(T.ry-pivot.rotation.y)*k;C.position.z+=(T.z-C.position.z)*k;
+  root.position.x+=(-T.f[0]-root.position.x)*k;root.position.y+=(-T.f[1]-root.position.y)*k;root.position.z+=(-T.f[2]-root.position.z)*k;
+  if(spin&&!reduce)ang+=0.004;
+  layers.forEach(g=>{g.position.z=ex*g.userData.step*2.2;g.rotation.z=ang*g.userData.spin});
+  pul.rotation.z=-ang*NT/NP;
+  const a=gRC.position.z+Z.frontF-0.05,b=gCard.position.z+Z.platF+0.05;beam.position.z=(a+b)/2;beam.scale.y=Math.max(0.05,b-a);
+  pivot.updateMatrixWorld(true);clip[0].copy(baseClip).applyMatrix4(root.matrixWorld); // cut plane follows the model
+  R.render(S,C);const w=el.clientWidth;
+  if(lbl.style.display==='block')L.forEach(({g,d,p})=>{v.copy(p);g.localToWorld(v);v.project(C);d.style.display=v.z>1?'none':'';d.style.left=((v.x+1)/2*w)+'px';d.style.top=((1-v.y)/2*H)+'px'});
+  requestAnimationFrame(loop)}
+loop();
+addEventListener('resize',()=>{R.setSize(el.clientWidth,H);C.aspect=el.clientWidth/H;C.updateProjectionMatrix()});
+</script>
+</body>
+</html>

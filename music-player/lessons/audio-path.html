@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ESP32 audio path · Quick reference</title><link rel="stylesheet" href="../assets/lesson.css"></head>
+<body><main>
+<h1>Audio path</h1><p class="lesson-meta">Quick reference · Print or revisit</p>
+<p class="lede">ESP32 → MAX98357A → passive speaker</p>
+<section class="section panel"><h2>What each part does</h2>
+<p><strong>ESP32:</strong> sends digital audio. <strong>MAX98357A:</strong> receives I2S audio and drives the speaker. <strong>Passive speaker:</strong> moves air to make sound.</p>
+<div class="flow"><span>ESP32</span><b>→</b><span>BCLK + LRC + DIN</span><b>→</b><span>amplifier</span><b>→</b><span>OUT+ / OUT−</span><b>→</b><span>speaker</span></div>
+<p class="small"><a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/i2s.html">Espressif I2S guide</a> · <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf">Analog Devices datasheet</a></p></section>
+<section class="section panel"><h2>Labels at a glance</h2>
+<dl class="terms">
+  <div><dt>BCLK</dt><dd>Bit timing.</dd></div>
+  <div><dt>LRC / LRCLK / WS</dt><dd>Left/right timing.</dd></div>
+  <div><dt>DIN</dt><dd>Audio data entering the amplifier.</dd></div>
+  <div><dt>GND</dt><dd>Common ground.</dd></div>
+  <div><dt>VIN (VCC in manual)</dt><dd>Amplifier supply; verify the source before applying power.</dd></div>
+  <div><dt>OUT+ / OUT−</dt><dd>The speaker pair; neither is ground.</dd></div>
+</dl>
+<p class="small">For this ESP32 board, Lesson 2 assigns D25 → BCLK, D26 → LRC, D27 → DIN, and GND → GND. Those are project choices, not fixed I2S pins. <a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts">Illustrated pinout</a></p></section>
+<footer><a href="0001-meet-the-audio-parts.html">Lesson 1</a> · <a href="0002-connect-i2s-signals.html">Lesson 2: connect the signals</a></footer>
+</main></body></html>

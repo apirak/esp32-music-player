@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 7 ต่อปุ่มกดหนึ่งปุ่มเข้ากับ D13 ของ ESP32 เพื่อเล่นและหยุดเพลง">
+  <title>บทที่ 7 · ปุ่มเล่น/หยุด</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ปุ่มเล่น/หยุด</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 7 · ประมาณ 20 นาที</p>
+    <p class="lede">เพิ่ม<strong>ปุ่มกด 1 ปุ่ม</strong> และสาย 2 เส้น: กดครั้งแรกเพลงหยุด กดอีกครั้งเพลงเล่นต่อจากจุดเดิม ใช้ปุ่มกดเล็กที่มีอยู่ในชุดอุปกรณ์ ไม่ต้องใช้ตัวต้านทาน</p>
+  </header>
+
+  <section class="section" aria-labelledby="idea">
+    <h2 id="idea">1. ปุ่มทำงานอย่างไร</h2>
+    <figure class="wire-diagram"><pre aria-label="D13 ต่อขาปุ่มหนึ่ง อีกขาต่อ GND ปล่อยปุ่มอ่านได้ HIGH กดปุ่มอ่านได้ LOW">ESP32 D13 ── สายส้ม ──┤ ปุ่ม ├── สายดำ ── ESP32 GND
+
+ปล่อยปุ่ม: ตัวต้านทานในชิป (pull-up) ดึง D13 ไว้ที่ 3.3 V → อ่านได้ HIGH
+กดปุ่ม:    D13 ถูกต่อเข้า GND                       → อ่านได้ LOW</pre>
+      <figcaption>โค้ดเปิดตัวต้านทานในชิปด้วย <code>INPUT_PULLUP</code> เราจึงต่อแค่ปุ่มกับสายสองเส้น</figcaption></figure>
+    <p class="small">ทำไมเลือก <strong>D13</strong>: เป็นขา GPIO ธรรมดา อยู่ติดกับ GND และไม่ใช่ขาที่มีผลตอนบอร์ดเริ่มทำงาน (D12 ข้าง ๆ เป็นขาพิเศษตอนบูต จึงไม่ใช้) <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/gpio.html">Espressif GPIO</a></p>
+  </section>
+
+  <section class="section panel" aria-labelledby="button">
+    <h2 id="button">2. รู้จักขาปุ่ม</h2>
+    <p>ปุ่มกดเล็กแบบนี้มี <strong>4 ขา</strong> แต่ข้างในมีแค่ 2 คู่ ขาที่อยู่<strong>ทแยงมุมกัน</strong>จะเชื่อมกันเฉพาะตอนกดปุ่มเสมอ ไม่ว่าปุ่มจะหันทางไหน เราจึงใช้แค่ <strong>2 ขาที่ทแยงกัน</strong></p>
+    <figure class="wire-diagram"><pre aria-label="ปุ่มสี่ขา ใช้ขาซ้ายบนกับขาขวาล่าง">  ① ●─────●
+    │  ⬤  │     ใช้ ① (ซ้ายบน) กับ ② (ขวาล่าง)
+    ●─────● ②   ขาที่เหลือปล่อยว่าง</pre></figure>
+    <p class="small">เสียบปุ่มคร่อมร่องกลางของเบรดบอร์ด ขาของปุ่มจะเข้ารูได้พอดีแค่ทิศเดียว ถ้าต้องกดแรงมาก ให้หมุนปุ่ม 90° แล้วลองใหม่ อย่าฝืน ปุ่มในชุดยังไม่ได้ถ่ายรูปตรวจ ส่งรูปปุ่มมาได้ถ้าหน้าตาไม่เหมือนรูป</p>
+  </section>
+
+  <section class="section" aria-labelledby="picture">
+    <h2 id="picture">3. รูปการต่อบนเบรดบอร์ด</h2>
+    <figure class="wire-diagram">
+      <svg viewBox="0 -10 900 550" role="img" aria-labelledby="b-title b-desc" font-family="system-ui, sans-serif">
+        <title id="b-title">ปุ่มกดคร่อมร่องกลาง ต่อกับ D13 และ GND</title>
+        <desc id="b-desc">ปุ่มวางคร่อมร่องกลางทางขวาของแอมป์ ขาซ้ายบนของปุ่มอยู่แถบเดียวกับปลายสายส้มที่มาจาก D13 ขาขวาล่างอยู่แถบเดียวกับปลายสายดำที่มาจาก GND ของ ESP32</desc>
+        <defs>
+          <pattern id="h7" x="60" y="69" width="40" height="22" patternUnits="userSpaceOnUse">
+            <rect x="15" y="6" width="10" height="10" rx="2" fill="#555"/>
+          </pattern>
+        </defs>
+        <rect x="60" y="66" width="800" height="114" rx="6" fill="#f2f0ea" stroke="#c9c4b5"/>
+        <rect x="60" y="66" width="800" height="114" fill="url(#h7)"/>
+        <rect x="60" y="182" width="800" height="14" fill="#e2ded2"/>
+        <rect x="60" y="198" width="800" height="114" rx="6" fill="#f2f0ea" stroke="#c9c4b5"/>
+        <rect x="60" y="198" width="800" height="114" fill="url(#h7)"/>
+        <g font-size="11" fill="#777" text-anchor="end">
+          <text x="54" y="84">j</text><text x="54" y="106">i</text><text x="54" y="128">h</text><text x="54" y="150">g</text><text x="54" y="172">f</text>
+          <text x="54" y="216">e</text><text x="54" y="238">d</text><text x="54" y="260">c</text><text x="54" y="282">b</text><text x="54" y="304">a</text>
+        </g>
+
+        <!-- joined strips used by the button -->
+        <rect x="706" y="70" width="28" height="108" rx="6" fill="#e07a1f" opacity=".2"/>
+        <rect x="786" y="202" width="28" height="108" rx="6" fill="#333" opacity=".15"/>
+
+        <!-- amplifier (unchanged) -->
+        <rect x="380" y="6" width="280" height="88" rx="6" fill="#2e2a6b" opacity=".55"/>
+        <text x="520" y="40" font-size="12" fill="#fff" text-anchor="middle">MAX98357A (เหมือนเดิม)</text>
+        <g font-size="10" fill="#fff" text-anchor="middle"><text x="400" y="66">LRC</text><text x="440" y="66">BCLK</text><text x="480" y="66">DIN</text><text x="520" y="66">GAIN</text><text x="560" y="66">SD</text><text x="600" y="66">GND</text><text x="640" y="66">VIN</text></g>
+
+        <!-- ESP32 -->
+        <rect x="56" y="290" width="608" height="140" rx="8" fill="#1d1d1f"/>
+        <rect x="20" y="335" width="48" height="40" rx="6" fill="#b8bcc2"/>
+        <text x="44" y="359" font-size="10" fill="#222" text-anchor="middle">USB-C</text>
+        <g fill="#d6b35a"><circle cx="80" cy="300" r="5"/><circle cx="120" cy="300" r="5"/><circle cx="160" cy="300" r="5"/><circle cx="200" cy="300" r="5"/><circle cx="240" cy="300" r="5"/><circle cx="280" cy="300" r="5"/><circle cx="320" cy="300" r="5"/><circle cx="360" cy="300" r="5"/><circle cx="400" cy="300" r="5"/><circle cx="440" cy="300" r="5"/><circle cx="480" cy="300" r="5"/><circle cx="520" cy="300" r="5"/><circle cx="560" cy="300" r="5"/><circle cx="600" cy="300" r="5"/><circle cx="640" cy="300" r="5"/></g>
+        <g font-size="10.5" fill="#fff" text-anchor="middle">
+          <text x="80" y="322">VN</text><text x="120" y="322" font-weight="700" fill="#cfcfcf">GND</text><text x="160" y="322" font-weight="700" fill="#ffb877">D13</text><text x="200" y="322">D12</text><text x="240" y="322">D14</text><text x="280" y="322">D27</text><text x="320" y="322">D26</text><text x="360" y="322">D25</text><text x="400" y="322">D33</text><text x="440" y="322">D32</text><text x="480" y="322">D35</text><text x="520" y="322">D34</text><text x="560" y="322">VN</text><text x="600" y="322">VP</text><text x="640" y="322">EN</text>
+        </g>
+
+        <!-- existing wires, faded -->
+        <g fill="none" stroke-linecap="round" opacity=".3" stroke-width="5">
+          <path d="M320 256 C320 200 400 180 400 124" stroke="#2a8c3c"/>
+          <path d="M360 256 C360 200 440 180 440 124" stroke="#2456c7"/>
+          <path d="M280 256 C280 200 480 180 480 124" stroke="#d9b600"/>
+          <path d="M120 212 C120 150 600 210 600 146" stroke="#999"/>
+          <path d="M80 234 C80 140 640 230 640 124" stroke="#999"/>
+        </g>
+        <rect x="90" y="24" width="180" height="22" rx="4" fill="#fff" stroke="#bbb"/>
+        <text x="180" y="39" font-size="11" fill="#555" text-anchor="middle">สายจาง = ต่อไว้แล้ว ไม่ต้องแตะ</text>
+
+        <!-- button straddling the channel -->
+        <rect x="700" y="152" width="120" height="76" rx="6" fill="#2b2b2b"/>
+        <circle cx="760" cy="190" r="22" fill="#555" stroke="#888"/>
+        <g fill="#d6b35a"><circle cx="720" cy="168" r="6"/><circle cx="800" cy="168" r="6"/><circle cx="720" cy="212" r="6"/><circle cx="800" cy="212" r="6"/></g>
+        <circle cx="720" cy="168" r="10" fill="none" stroke="#e07a1f" stroke-width="3"/>
+        <circle cx="800" cy="212" r="10" fill="none" stroke="#333" stroke-width="3"/>
+        <text x="760" y="40" font-size="12" fill="#18312d" text-anchor="middle">ปุ่ม (คร่อมร่องกลาง) ↓</text>
+
+        <!-- NEW wires -->
+        <path d="M160 256 C160 120 720 60 720 124" fill="none" stroke="#e07a1f" stroke-width="7" stroke-linecap="round"/>
+        <path d="M120 278 C200 278 800 300 800 256" fill="none" stroke="#222" stroke-width="7" stroke-linecap="round"/>
+        <g font-size="11" font-weight="700" text-anchor="middle">
+          <circle cx="160" cy="256" r="8" fill="#fff" stroke="#e07a1f" stroke-width="3"/><text x="160" y="260" fill="#e07a1f">1</text>
+          <circle cx="720" cy="124" r="8" fill="#fff" stroke="#e07a1f" stroke-width="3"/><text x="720" y="128" fill="#e07a1f">2</text>
+          <circle cx="120" cy="278" r="8" fill="#fff" stroke="#222" stroke-width="3"/><text x="120" y="282" fill="#222">3</text>
+          <circle cx="800" cy="256" r="8" fill="#fff" stroke="#222" stroke-width="3"/><text x="800" y="260" fill="#222">4</text>
+        </g>
+
+        <g font-size="13" fill="#18312d">
+          <text x="24" y="462"><tspan font-weight="700" fill="#e07a1f">สายส้ม:</tspan> ① รูว่างแถบเดียวกับ <tspan font-weight="700">D13</tspan> → ② รูว่างแถบเดียวกับขาซ้ายบนของปุ่ม (ฝั่ง f–j)</text>
+          <text x="24" y="486"><tspan font-weight="700">สายดำ:</tspan> ③ รูว่างแถบเดียวกับ <tspan font-weight="700">GND</tspan> (แถบที่สายขาวเสียบอยู่) → ④ รูว่างแถบเดียวกับขาขวาล่างของปุ่ม (ฝั่ง a–e)</text>
+          <text x="24" y="510" fill="#555">ภาพวาดประกอบ ไม่ได้นับเลขรูจริง วางปุ่มที่ไหนก็ได้ทางขวาของแอมป์ที่รูยังว่าง</text>
+        </g>
+      </svg>
+      <figcaption>สีส้มกับดำเป็นแค่ตัวช่วยจำ ใช้สีอื่นได้ แต่อย่าใช้แดง เพราะเราใช้สีแดงหมายถึงไฟบวก</figcaption>
+    </figure>
+    <figure class="assembly-photo">
+      <img src="../../equipments/images/esp32-amp-button-wired.jpeg" alt="ภาพจริงหลังต่อปุ่ม: แถวขาบนของ ESP32 จากซ้ายคือ VN, GND, D13 สายเขียวยาวเส้นบนจาก D13 ไปขาซ้ายบนของปุ่ม สายเขียวยาวเส้นล่างจาก GND ไปขาขวาล่างของปุ่ม สายขาวสองเส้นไป Vin และ GND ของแอมป์ ปุ่มคร่อมร่องกลางทางขวา">
+      <figcaption>ภาพจริงหลังต่อเสร็จ ตรงกับรูปวาดด้านบน แถวขาบนของ ESP32 จากซ้ายคือ <strong>VN</strong> (ไฟ), <strong>GND</strong>, <strong>D13</strong> ในภาพนี้ใช้<strong>สายเขียว</strong>แทนสายส้มและสายดำ: เส้นบนจาก <strong>D13</strong> ไปขาซ้ายบนของปุ่ม (แทนสายส้ม) เส้นล่างจาก <strong>GND</strong> ไปขาขวาล่าง (แทนสายดำ) สายขาวสองเส้นคือไฟ (VN → Vin) และ GND ของแอมป์ ต้องมีครบทั้งสองเส้น</figcaption>
+    </figure>
+  </section>
+
+  <section class="section panel" aria-labelledby="do">
+    <h2 id="do">4. ลงมือ</h2>
+    <ol class="steps">
+      <li><strong>ถอด USB-C</strong> ก่อนเสียบอะไรเพิ่ม</li>
+      <li>เสียบปุ่มคร่อมร่องกลาง ทางขวาของแอมป์ ในตำแหน่งที่ทุกรูยังว่าง</li>
+      <li>ต่อ<strong>สายส้ม</strong> จากแถบ <strong>D13</strong> ไปแถบของขา<strong>ซ้ายบน</strong>ของปุ่ม</li>
+      <li>ต่อ<strong>สายดำ</strong> จากแถบ <strong>GND</strong> ของ ESP32 ไปแถบของขา<strong>ขวาล่าง</strong>ของปุ่ม</li>
+      <li>ตรวจ: สายส้มไม่อยู่แถบ D12 หรือ VN และสายดำไม่อยู่แถบ VN (ไฟ) แล้วเสียบ USB-C กลับ</li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="code">
+    <h2 id="code">5. อัปโหลดโค้ด</h2>
+    <p>เปิด <a href="../code/player/player.ino"><code>music-player/code/player/player.ino</code></a> แล้วกด Upload ในโฟลเดอร์นี้มี <code>song.h</code> ที่คัดลอกเพลงของคุณจากบทที่ 6 ไว้แล้ว</p>
+    <dl class="terms">
+      <div><dt><code>PIN_BUTTON = 13</code></dt><dd>บอกโค้ดว่าปุ่มต่อกับ D13</dd></div>
+      <div><dt><code>INPUT_PULLUP</code></dt><dd>เปิดตัวต้านทานในชิป ปล่อยปุ่มอ่านได้ HIGH กดแล้วอ่านได้ LOW</dd></div>
+      <div><dt><code>buttonPressed()</code></dt><dd>บอก “กดแล้ว” แค่ครั้งเดียวต่อการกดหนึ่งครั้ง หน้าสัมผัสในปุ่มจะเด้งไปมาช่วงสั้น ๆ ตอนกด โค้ดจึงไม่สนใจการเปลี่ยนที่เกิดภายใน 30 มิลลิวินาที</dd></div>
+      <div><dt><code>pos</code></dt><dd>จำตำแหน่งในเพลงไว้ ตอนหยุดค่านี้ไม่เปลี่ยน กดเล่นอีกครั้งจึงต่อจากจุดเดิม</dd></div>
+      <div><dt><code>playChunk()</code></dt><dd>ส่งเสียงทีละช่วงสั้น ๆ ประมาณ 16 มิลลิวินาที ระหว่างช่วงโค้ดจึงมีเวลาเช็กปุ่ม</dd></div>
+    </dl>
+    <p class="small"><strong>เปลี่ยนเพลง:</strong> แปลงเพลงด้วยคำสั่งจากบทที่ 6 แล้วเพิ่ม <code>--out ../code/player/song.h</code> ท้ายคำสั่ง</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="trouble">
+    <h2 id="trouble">6. ถ้ามีปัญหา</h2>
+    <dl class="terms">
+      <div><dt>กดแล้วไม่หยุด</dt><dd>เปิด Serial Monitor ดูว่าขึ้น <code>Pause</code> ไหม ถ้าไม่ขึ้น ปุ่มอาจไม่ได้เสียบคร่อมร่อง หรือสายไม่อยู่แถบเดียวกับขาที่ทแยงกัน</dd></div>
+      <div><dt>เพลงหยุดตลอด หรือสลับเล่น/หยุดเองรัว ๆ</dt><dd>สองขาที่ใช้อาจเชื่อมกันตลอดเวลา ให้ถอด USB แล้วหมุนปุ่ม 90° หรือย้ายสายไปขาทแยงอีกคู่</dd></div>
+      <div><dt>กดครั้งเดียว ได้สองครั้ง</dt><dd>ปุ่มเด้งนานกว่าปกติ ลองเปลี่ยน <code>30</code> ใน <code>buttonPressed()</code> เป็น <code>60</code></dd></div>
+    </dl>
+  </section>
+
+  <section class="section" aria-labelledby="recall">
+    <h2 id="recall">ทวนความจำ</h2>
+    <details><summary>ทำไมไม่ต้องใส่ตัวต้านทานกับปุ่ม?</summary><p>เพราะ <code>INPUT_PULLUP</code> ใช้ตัวต้านทานที่อยู่ในชิป ESP32</p></details>
+    <details><summary>กดปุ่มแล้ว D13 อ่านได้อะไร?</summary><p><strong>LOW</strong> เพราะปุ่มต่อ D13 เข้ากับ GND</p></details>
+    <details><summary>ทำไมไม่ใช้ D12 ที่อยู่ติดกัน?</summary><p>D12 เป็นขาที่มีผลตอนบอร์ดบูต ถ้าถูกดึงผิดระดับ บอร์ดอาจเริ่มทำงานผิด</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> กดหนึ่งครั้งเพลงหยุด กดอีกครั้งเพลงเล่นต่อจากจุดเดิม</p>
+    <p>ต่อปุ่มเสร็จแล้วถ่ายรูปมาให้ผมดูก่อนเสียบ USB ได้ ผมจะใส่รูปจริงในบทเรียนให้</p>
+  </section>
+  <footer><a href="0006-play-song.html">← บทที่ 6</a> · <a href="0008-read-player-code.html">บทที่ 8 →</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

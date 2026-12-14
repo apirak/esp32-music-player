@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 2 ต่อสายสัญญาณ I2S และกราวด์ระหว่าง ESP32 กับ MAX98357A โดยยังไม่จ่ายไฟ">
+  <title>บทที่ 2 · ต่อสายสัญญาณเสียง</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ต่อสายสัญญาณเสียง</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 2 · ประมาณ 10 นาที</p>
+    <p class="lede">เป้าหมายวันนี้: ต่อสาย 4 เส้นจาก ESP32 ไปยังแอมป์ MAX98357A แล้วตรวจทานได้ด้วยตัวเอง <strong>ยังไม่เสียบ USB หรือจ่ายไฟ</strong></p>
+  </header>
+
+  <section class="section" aria-labelledby="real-parts">
+    <h2 id="real-parts">1. วางบอร์ดตัวจริงให้หันทางเดียวกับรูป</h2>
+    <div class="equipment">
+      <figure>
+        <img src="../../equipments/images/esp32-devkit-v1-style-30-pin.jpeg" alt="บอร์ด ESP32 ของผู้เรียนเสียบอยู่บนเบรดบอร์ด มีพอร์ต USB-C และขา D25 D26 D27 อยู่ฝั่งซ้าย">
+        <figcaption><strong>ESP32</strong><span class="small">หันโมดูลเสาอากาศขึ้น และพอร์ต USB-C ลง มองหาขา <strong>D25, D26, D27</strong> ที่เรียงกันบนแถวซ้าย</span></figcaption>
+      </figure>
+      <figure>
+        <img src="../../equipments/images/max98357a-received-front.jpeg" alt="แอมป์ MAX98357A ของผู้เรียน มีขั้วสกรูสีเขียวด้านบน และขา LRC BCLK DIN GAIN SD GND VIN ด้านล่าง">
+        <figcaption><strong>MAX98357A</strong><span class="small">หันขั้วสกรูสีเขียวขึ้น มองหาขา <strong>LRC, BCLK, DIN, GND</strong> บนแถวล่าง ใช้ตัวหนังสือบนบอร์ดจริงเป็นหลัก</span></figcaption>
+      </figure>
+    </div>
+    <p class="small">บนบอร์ดนี้ <strong>D25 = GPIO25</strong>, <strong>D26 = GPIO26</strong>, <strong>D27 = GPIO27</strong> ในโค้ด ขาทั้งสามส่งสัญญาณออกได้ และ ESP32 สามารถกำหนดสัญญาณ I2S ให้ขา GPIO ที่เหมาะสมได้ <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html">Espressif GPIO</a> · <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/i2s.html">Espressif I2S</a></p>
+  </section>
+
+  <section class="section panel" aria-labelledby="map-heading">
+    <h2 id="map-heading">2. อ่านแผนสาย 4 เส้น</h2>
+    <p>แผนนี้เลือกขาสำหรับโปรเจกต์ของเรา โค้ดในบททดสอบเสียงต้องใช้เลข GPIO ชุดเดียวกัน</p>
+    <figure class="wire-diagram">
+      <pre aria-label="D25 ไป BCLK; D26 ไป LRC; D27 ไป DIN; GND ไป GND">ESP32                     MAX98357A
+D25 (GPIO25) ──────────── BCLK
+D26 (GPIO26) ──────────── LRC
+D27 (GPIO27) ──────────── DIN
+GND          ──────────── GND</pre>
+      <figcaption>แผนสายตามชื่อขา ไม่ใช่ภาพตำแหน่งรูบนเบรดบอร์ด</figcaption>
+    </figure>
+    <dl class="terms">
+      <div><dt>ESP32 D25 → BCLK</dt><dd>จังหวะอ่านบิตเสียง</dd></div>
+      <div><dt>ESP32 D26 → LRC</dt><dd>จังหวะสลับช่องซ้าย/ขวา; เอกสาร ESP32 เรียกว่า <strong>WS</strong></dd></div>
+      <div><dt>ESP32 D27 → DIN</dt><dd>ข้อมูลเสียงเข้าสู่แอมป์; ฝั่ง ESP32 คือสัญญาณ <strong>DOUT</strong></dd></div>
+      <div><dt>ESP32 GND → GND</dt><dd>กราวด์ร่วมของสองบอร์ด</dd></div>
+    </dl>
+    <p class="small">แอมป์รับเสียงผ่าน DIN, BCLK และ LRC ตาม <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf">เอกสาร MAX98357A ของ Analog Devices</a> เส้นกราวด์เป็นทางอ้างอิงไฟฟ้าร่วม ไม่ใช่สายลำโพง</p>
+  </section>
+
+  <section class="section" aria-labelledby="do-heading">
+    <h2 id="do-heading">3. ลงมือแบบไม่จ่ายไฟ</h2>
+    <ol class="steps">
+      <li><strong>ถอด USB-C</strong> ออกจาก ESP32 และวางโมดูลจ่ายไฟเบรดบอร์ดไว้ข้าง ๆ</li>
+      <li>วางแอมป์บนเบรดบอร์ดโดยให้ขาแต่ละขาอยู่คนละแถวที่เชื่อมต่อกัน หรือใช้สายที่เข้ากับหัวขาของทั้งสองบอร์ด อย่าฝืนหัวต่อที่ไม่พอดี</li>
+      <li>ต่อ <strong>D25 → BCLK</strong>, <strong>D26 → LRC</strong>, <strong>D27 → DIN</strong> ทีละเส้น กลับมาดูตารางทุกครั้งก่อนเสียบเส้นต่อไป</li>
+      <li>ต่อ <strong>GND → GND</strong> หนึ่งเส้น แล้วไล่นิ้วตรวจสายทั้งสี่จากต้นทางถึงปลายทาง</li>
+    </ol>
+    <p class="notice"><strong>หยุดไว้ตรงนี้:</strong> เว้นขา <strong>VIN, GAIN, SD</strong> และขั้วลำโพง <strong>+ / −</strong> ไว้ก่อน ยังไม่เสียบไฟ เราจะเลือกแหล่งจ่ายและวิธีต่อปลั๊กลำโพงในบทถัดไป</p>
+  </section>
+
+  <section class="section" aria-labelledby="check-heading">
+    <h2 id="check-heading">4. ตรวจความเข้าใจ</h2>
+    <p>ปิดตารางด้านบนแล้วลองตอบ ก่อนเปิดเฉลย</p>
+    <details><summary>D26 บน ESP32 ไปที่ขาใดของแอมป์?</summary><p>ไปที่ <strong>LRC</strong> ซึ่งตรงกับสัญญาณ <strong>WS</strong> ในเอกสาร I2S ของ ESP32</p></details>
+    <details><summary>DIN เป็นขารับเสียงของบอร์ดไหน?</summary><p>เป็นขารับข้อมูลเสียงของ <strong>แอมป์</strong> ฝั่ง ESP32 ส่งข้อมูลออกทาง GPIO27</p></details>
+    <details><summary>ต่อ VIN หรือขั้วลำโพงแล้วหรือยัง?</summary><p><strong>ยัง</strong> บทนี้จบที่สายสัญญาณสามเส้นกับกราวด์หนึ่งเส้น และยังไม่มีไฟเลี้ยง</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> คุณชี้สายทั้ง 4 เส้นและบอกปลายทางได้โดยไม่เปิดตาราง พร้อมยืนยันว่า USB-C และ VIN ยังไม่ต่อ</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="next-heading">
+    <h2 id="next-heading">บทต่อไป</h2>
+    <p>เราจะตรวจแหล่งจ่ายไฟให้แอมป์และวิธีต่อสายลำโพงเข้าขั้วสกรู แล้วสร้างเสียงทดสอบเบา ๆ หากสายบนเบรดบอร์ดไม่แน่นหรือคุณไม่แน่ใจว่าแถวไหนเชื่อมกัน ส่งรูปการวางสายมาให้ผมช่วยตรวจได้</p>
+    <p><strong>อ่านต่อจากแหล่งหลัก:</strong> <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/i2s.html">คู่มือ I2S ของ Espressif</a> ดูชื่อ BCLK, WS และ DOUT; ยังไม่ต้องอ่านส่วนโค้ดทั้งหมด</p>
+    <p>ถามผมได้ทันทีหากชื่อขาหรือขั้นตอนไหนไม่ชัด เราจะตรวจทีละเส้นด้วยกัน</p>
+  </section>
+
+  <footer><a href="0001-meet-the-audio-parts.html">← บทที่ 1</a> · <a href="0003-connect-speaker.html">บทที่ 3 →</a> · <a href="audio-path.html">แผ่นอ้างอิงเส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

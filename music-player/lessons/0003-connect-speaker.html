@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 3 ต่อลำโพงเข้าขั้วสกรู MAX98357A โดยยังไม่จ่ายไฟ">
+  <title>บทที่ 3 · ต่อลำโพง</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ต่อลำโพงเข้ากับแอมป์</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 3 · ประมาณ 5 นาที</p>
+    <p class="lede">วันนี้ทำให้สายลำโพงสองเส้นยึดแน่นในขั้วสกรูสีเขียวของ MAX98357A <strong>ถอด USB-C และยังไม่ต่อ VIN</strong></p>
+  </header>
+  <section class="section" aria-labelledby="see">
+    <h2 id="see">1. ดูชิ้นส่วนจริง</h2>
+    <div class="equipment"><figure><img src="../../equipments/images/max98357a-received-front.jpeg" alt="แอมป์ MAX98357A มีขั้วสกรูสีเขียวสำหรับลำโพง เครื่องหมายลบและบวกอยู่คนละด้าน"><figcaption>ขั้วสกรูสีเขียว: เมื่อหันตามรูป ข้างซ้ายเป็น <strong>−</strong> ข้างขวาเป็น <strong>+</strong></figcaption></figure></div>
+    <p>ลำโพงของคุณมีสายสองเส้นเข้าปลั๊กเล็ก: <strong>ดำ</strong> และ <strong>แดง</strong> ปลั๊กนี้เสียบเข้าขั้วสกรูโดยตรงไม่ได้ ต้องมีปลายสายโลหะเปลือยหรือสายแปลงที่พอดีกับปลั๊กก่อน</p>
+  </section>
+  <section class="section panel" aria-labelledby="map">
+    <h2 id="map">2. จับคู่สาย</h2>
+    <figure class="wire-diagram"><pre aria-label="สายดำไปขั้วลบ และสายแดงไปขั้วบวก">ลำโพง                  ขั้วเขียวบน MAX98357A
+สายดำ  ───────────────  − (ซ้าย)
+สายแดง ───────────────  + (ขวา)</pre><figcaption>ขั้วลำโพงทั้งสองข้างเป็นเอาต์พุตของแอมป์ ห้ามต่อข้างใดเข้ากับ GND ของเบรดบอร์ด</figcaption></figure>
+    <p class="small">ดู <a href="https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts">คู่มือขั้วลำโพง MAX98357A จาก Adafruit</a> ประกอบ</p>
+  </section>
+  <section class="section" aria-labelledby="example">
+    <h2 id="example">3. ตัวอย่างที่ต่อแล้ว</h2>
+    <figure class="assembly-photo">
+      <img src="../../equipments/images/esp32-amp-speaker-before-power.jpeg" alt="บอร์ด ESP32 และแอมป์ MAX98357A บนเบรดบอร์ด สายดำจากลำโพงเข้าขั้วลบซ้าย สายแดงเข้าขั้วบวกขวา ยังไม่มีสายเข้าขา VIN ของแอมป์">
+      <figcaption>ภาพจริงหลังต่อลำโพง: <strong>ดำ → −</strong> (ซ้าย), <strong>แดง → +</strong> (ขวา) ขา <strong>VIN</strong> ของแอมป์ยังว่าง ภาพนี้แสดงขั้นก่อนจ่ายไฟ ไม่ใช่วงจรที่พร้อมเปิดใช้งาน</figcaption>
+    </figure>
+    <p class="small">ก่อนจ่ายไฟ เก็บเศษลวดหรือโลหะที่อาจหล่นบนเบรดบอร์ดออก และไล่ตรวจสายสัญญาณทุกเส้นจากชื่อขาบนบอร์ดจริงอีกครั้ง</p>
+  </section>
+  <section class="section" aria-labelledby="do">
+    <h2 id="do">4. ลงมือโดยยังไม่จ่ายไฟ</h2>
+    <ol class="steps">
+      <li>ถอด USB-C ออก ตรวจว่าขั้ว <strong>VIN</strong> ของแอมป์ยังว่าง</li>
+      <li>ใช้สายแปลงที่เข้ากับปลั๊กลำโพง หรือหากเลือกตัดปลั๊กเดิม ให้ตัดใกล้ปลั๊กเพื่อเหลือสายยาว ปอกฉนวนปลายสายแต่ละเส้นประมาณ 4–5 มม. แล้วบิดเส้นทองแดงให้รวมกัน</li>
+      <li>คลายสกรูขั้ว <strong>−</strong> และ <strong>+</strong> พอให้ใส่ปลายสายได้ สอดดำที่ − แดงที่ + แล้วขันให้แน่นพอดี</li>
+      <li>ดึงสายเบา ๆ ทีละเส้นเพื่อดูว่าไม่หลุด และตรวจว่าไม่มีเส้นทองแดงโผล่มาแตะกัน</li>
+    </ol>
+    <p class="notice"><strong>หยุดก่อนจ่ายไฟ:</strong> ยังไม่ต่อ VIN หรือ USB-C จนกว่าเราจะเลือกแหล่งจ่ายที่ตรวจสอบได้</p>
+  </section>
+  <section class="section" aria-labelledby="check">
+    <h2 id="check">ทวนความจำ</h2>
+    <details><summary>สายสีดำไปขั้วไหน?</summary><p>ขั้ว <strong>−</strong> ของลำโพงบนแอมป์</p></details>
+    <details><summary>ขั้วลำโพง − ต่อกับ GND ได้ไหม?</summary><p><strong>ไม่ได้</strong> ขั้ว − เป็นเอาต์พุตของแอมป์</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> สายสองเส้นยึดแน่น ไม่แตะกัน และคุณชี้ขั้ว +/− ได้ ถ้ายังมีแต่ปลั๊กเดิม ให้ส่งรูปปลั๊กเพื่อเลือกตัวต่อก่อน</p>
+    <p>ถามผมได้ทันทีหากไม่แน่ใจว่าสกรูจับสายตรงไหน หรือส่งรูปให้ผมช่วยตรวจ</p>
+  </section>
+  <footer><a href="0002-connect-i2s-signals.html">← บทที่ 2</a> · <a href="0004-plan-amplifier-power.html">บทที่ 4 →</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

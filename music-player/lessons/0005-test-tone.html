@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="บทที่ 5 อัปโหลดโค้ดให้ ESP32 ส่งเสียงบี๊บ 440 Hz ผ่านแอมป์ MAX98357A">
+  <title>บทที่ 5 · เสียงทดสอบแรก</title>
+  <link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>เสียงทดสอบแรก</h1>
+    <p class="lesson-meta">เครื่องเล่นเพลง ESP32 · บทที่ 5 · ประมาณ 15 นาที</p>
+    <p class="lede">อัปโหลดโค้ดสั้น ๆ ให้ ESP32 ส่งเสียง <strong>บี๊บ 440 Hz</strong> ดังครึ่งวินาที เงียบครึ่งวินาที ซ้ำไปเรื่อย ๆ ถ้าได้ยิน แปลว่าสายทุกเส้นตั้งแต่บทที่ 2–4 ถูกต้อง</p>
+  </header>
+
+  <section class="section" aria-labelledby="before">
+    <h2 id="before">1. ก่อนเริ่ม: บทที่ 4 ต้องผ่านครบ</h2>
+    <ol class="steps">
+      <li>ไล่ปลายสายแล้ว: สาย GND ไป GND และสายไฟไปจาก <strong>VN/VIN</strong> (ซ้ายสุดของ ESP32) ถึง <strong>Vin</strong> (ขวาสุดของแอมป์)</li>
+      <li>เสียบ USB แล้ว ไฟ LED บน ESP32 ติด และไม่มีชิ้นไหนร้อน</li>
+    </ol>
+    <p class="notice"><strong>ถ้ายังไม่แน่ใจข้อ 1:</strong> ดึงปลายสายที่แถบ Vin ของแอมป์ขึ้นเบา ๆ แล้วดูว่าปลายอีกข้างที่ขยับอยู่แถบ VN/VIN ของ ESP32 ใช่ไหม ถ้าไปอยู่แถบ GND แปลว่าสลับกัน ให้ถอด USB แล้วสลับสายก่อน</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="pins">
+    <h2 id="pins">2. โค้ดต้องรู้ว่าสายเสียบขาไหน</h2>
+    <figure class="assembly-photo">
+      <img src="../../equipments/images/esp32-amp-vin-wire-closeup.jpeg" alt="ภาพจริงสายสัญญาณ สีน้ำเงินจาก D27 ไป DIN สีเหลืองจาก D26 ไป LRC สีเขียวจาก D25 ไป BCLK">
+      <figcaption>ภาพจริงจากบอร์ดของคุณ: <strong>น้ำเงิน</strong> D27 → DIN, <strong>เหลือง</strong> D26 → LRC, <strong>เขียว</strong> D25 → BCLK (อ่านจากรูป ยังไม่ได้วัด)</figcaption>
+    </figure>
+    <figure class="wire-diagram"><pre aria-label="บรรทัดในโค้ดกับสายจริง">บรรทัดในโค้ด                     สายจริง
+const int PIN_BCLK = 25;  ←──  D25 ── เขียว ──> BCLK
+const int PIN_LRC  = 26;  ←──  D26 ── เหลือง ─> LRC
+const int PIN_DIN  = 27;  ←──  D27 ── น้ำเงิน ─> DIN</pre>
+      <figcaption>ถ้าวันหลังย้ายสายไปขาอื่น ต้องแก้ตัวเลขสามบรรทัดนี้ให้ตรงด้วย</figcaption></figure>
+  </section>
+
+  <section class="section" aria-labelledby="setup">
+    <h2 id="setup">3. เตรียม Arduino IDE</h2>
+    <p class="small">ถ้าเคยอัปโหลดโค้ดลงบอร์ดนี้ตอนทำไฟฉายแล้ว ข้ามไปข้อ 3 ได้</p>
+    <ol class="steps">
+      <li>ติดตั้ง <a href="https://www.arduino.cc/en/software">Arduino IDE 2</a>
+        <figure class="assembly-photo"><img src="../assets/arduino-ide-download.jpeg" alt="หน้าดาวน์โหลด Arduino IDE 2.3.11 บนเว็บ arduino.cc เลือก macOS Apple Silicon แล้วกด DOWNLOAD"><figcaption>หน้าดาวน์โหลดจริง: เลือกรุ่นตามเครื่อง (Mac ชิป M เลือก Apple Silicon) แล้วกด <strong>DOWNLOAD</strong></figcaption></figure></li>
+      <li>เปิด <strong>Boards Manager</strong> ค้นคำว่า <strong>esp32</strong> แล้วติดตั้ง <strong>esp32 by Espressif Systems</strong> เวอร์ชัน <strong>3.x</strong> (โค้ดนี้ใช้ <code>ESP_I2S.h</code> ซึ่งมีในเวอร์ชัน 3 ขึ้นไป) <a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html">คู่มือติดตั้งของ Espressif</a></li>
+      <li>เลือกบอร์ด <strong>ESP32 Dev Module</strong> และเลือกพอร์ตที่มีคำว่า usbserial หรือ SLAB หลังเสียบ USB Mac รุ่นใหม่มักเห็นพอร์ต <strong>cu.usbserial-0001</strong> ได้เลยโดยไม่ต้องลงอะไร ถ้าเห็นแล้ว<strong>ข้ามไดรเวอร์ไปได้</strong> ถ้าไม่มีพอร์ตขึ้นจริง ๆ จึงค่อยลงไดรเวอร์ <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers">CP210x</a> ตามที่ผู้ขายบอกว่าบอร์ดใช้ชิปนี้
+        <figure class="assembly-photo"><img src="../assets/cp210x-driver-install.jpeg" alt="หน้าต่างติดตั้ง CP210x VCP Driver ของ Silicon Labs กำลังอยู่ขั้น Install"><figcaption>ตัวติดตั้งไดรเวอร์ CP210x บน Mac: ถ้าระบบขอให้อนุญาต ให้เปิด System Settings → Privacy &amp; Security แล้วกด Allow หลังติดตั้ง ชื่อพอร์ตอาจเปลี่ยนเป็น <strong>cu.SLAB_USBtoUART</strong> ให้เลือกพอร์ตนั้นแทน</figcaption></figure></li>
+    </ol>
+    <figure class="assembly-photo">
+      <img src="../assets/arduino-select-board-port.jpeg" alt="หน้าต่าง Select Other Board and Port ใน Arduino IDE เลือกบอร์ด ESP32 Dev Module ไว้ ช่อง Ports มี /dev/cu.debug-console, /dev/cu.Bluetooth-Incoming-Port และ /dev/cu.usbserial-0001 Serial Port (USB)">
+      <figcaption>ภาพจริงจากเครื่องที่ใช้ทำบทเรียน: เลือก <strong>ESP32 Dev Module</strong> ฝั่งซ้าย แล้วคลิก <strong>/dev/cu.usbserial-0001 Serial Port (USB)</strong> ฝั่งขวา ก่อนกด OK สองพอร์ตแรก (debug-console, Bluetooth) เป็นของ Mac ไม่ใช่ ESP32</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="code">
+    <h2 id="code">4. อัปโหลดโค้ด</h2>
+    <p>เปิดไฟล์ <a href="../code/test-tone/test-tone.ino"><code>music-player/code/test-tone/test-tone.ino</code></a> ใน Arduino IDE แล้วกด <strong>Upload</strong> (ลูกศรขวา)</p>
+    <dl class="terms">
+      <div><dt><code>VOLUME = 2000</code></dt><dd>ความดัง สูงสุด 32767 ตั้งไว้เบาเพราะแอมป์ใช้ไฟจาก USB</dd></div>
+      <div><dt><code>playTone(440, 500)</code></dt><dd>เล่นเสียง 440 Hz (โน้ต A) นาน 500 มิลลิวินาที</dd></div>
+      <div><dt><code>playTone(0, 500)</code></dt><dd>ความถี่ 0 = เงียบ 500 มิลลิวินาที</dd></div>
+    </dl>
+    <p>เปิด <strong>Serial Monitor</strong> ตั้งค่า <strong>115200</strong> ควรเห็นข้อความ <code>Playing 440 Hz beep</code> และได้ยินเสียง <strong>บี๊บ – เงียบ – บี๊บ</strong> จากลำโพง</p>
+  </section>
+
+  <section class="section panel" aria-labelledby="trouble">
+    <h2 id="trouble">5. ถ้ายังไม่ได้ยิน</h2>
+    <dl class="terms">
+      <div><dt>อัปโหลดไม่ผ่าน ขึ้น “Connecting…” นาน</dt><dd>กดปุ่ม <strong>BOOT</strong> ค้างไว้ตอนขึ้น Connecting แล้วปล่อยเมื่อเริ่มอัปโหลด</dd></div>
+      <div><dt>ขึ้น <code>ESP_I2S.h: No such file</code></dt><dd>ชุดบอร์ด esp32 เก่ากว่า 3.x ให้อัปเดตใน Boards Manager</dd></div>
+      <div><dt>Serial Monitor มีข้อความ แต่ลำโพงเงียบ</dt><dd>ถอด USB แล้วตรวจสายเขียว/เหลือง/น้ำเงินว่าอยู่แถบถูก สายลำโพงยึดแน่น และแอมป์ได้ไฟ (Vin กับ GND)</dd></div>
+      <div><dt>เสียงแตก หรือ ESP32 รีสตาร์ตเอง</dt><dd>ไฟ USB ไม่พอ ลด <code>VOLUME</code> เป็น 1000 แล้วอัปโหลดใหม่</dd></div>
+      <div><dt>Serial Monitor ขึ้น ���� ยาว ๆ</dt><dd>ถ้าลำโพงมีเสียงบี๊บ แปลว่าโค้ดทำงานแล้ว ถ้าเห็นพอร์ตสองชื่อ (usbserial กับ SLAB_USBtoUART) ให้ถอด USB แล้วเสียบใหม่ เลือกพอร์ตเดียว แล้วกดปุ่ม EN</dd></div>
+      <div><dt>มีเสียงซ่าหรือคลิกเบา ๆ ระหว่างเงียบ</dt><dd>เป็นปกติของแอมป์คลาส D กับสายบนเบรดบอร์ด ไม่ต้องแก้ตอนนี้</dd></div>
+    </dl>
+  </section>
+
+  <section class="section" aria-labelledby="recall">
+    <h2 id="recall">ทวนความจำ</h2>
+    <details><summary>ถ้าย้ายสาย DIN ไปเสียบ D33 ต้องแก้บรรทัดไหน?</summary><p><code>const int PIN_DIN = 33;</code></p></details>
+    <details><summary>อยากให้เสียงสูงขึ้น แก้ตัวเลขไหน?</summary><p>ตัวเลขความถี่ใน <code>playTone(440, 500)</code> เช่น 880 จะสูงขึ้นหนึ่งคู่แปด</p></details>
+    <details><summary>ทำไมตั้ง VOLUME ไว้ต่ำ?</summary><p>แอมป์ใช้ไฟผ่าน USB ซึ่งจ่ายกระแสได้จำกัด เสียงดังมากอาจทำให้ไฟตกจน ESP32 รีสตาร์ต</p></details>
+    <p class="check"><strong>สำเร็จเมื่อ:</strong> ได้ยินเสียงบี๊บเป็นจังหวะ และลองเปลี่ยนความถี่เป็น 880 แล้วได้ยินเสียงสูงขึ้น</p>
+    <p>ได้ยินแล้วหรือติดตรงไหน บอกผมได้เลย ถ้ามีข้อความ error ให้คัดลอกมาทั้งหมด</p>
+  </section>
+  <footer><a href="0004-plan-amplifier-power.html">← บทที่ 4</a> · <a href="0006-play-song.html">บทที่ 6 →</a> · <a href="audio-path.html">เส้นทางเสียง</a> · <a href="../../MISSION.md">เป้าหมายโปรเจกต์</a></footer>
+</main>
+</body>
+</html>

@@ -7,8 +7,8 @@
   --paper: #ecebe4;
   --card: #f6f5ef;
   --line: #c9c6ba;
-  --accent: #c23d18;
-  --accent-soft: #f7dccf;
+  --accent: #a3310e;
+  --accent-soft: #fbe8df;
   --warn: #f8e9a6;
   --red: #f0582e;
   --yellow: #f2cf1d;
@@ -94,7 +94,7 @@ footer { border-top: 1.5px solid var(--ink); padding-top: 1.25rem; color: var(--
 .home main { width: min(100% - 2.5rem, 68rem); }
 .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; align-items: end; max-width: none; margin-bottom: 4rem; }
 .hero::after { display: none; }
-.kicker { font: 700 clamp(1rem, 2vw, 1.35rem)/1.2 var(--mono); letter-spacing: .06em; margin: 0 0 .6rem; }
+.kicker { display: block; font: 700 clamp(1rem, 2vw, 1.35rem)/1.2 var(--mono); letter-spacing: .06em; margin: 0 0 .6rem; }
 .hero h1 { font-size: clamp(3rem, 9vw, 6.2rem); line-height: .92; letter-spacing: -.035em; margin: 0 0 1.25rem; }
 .tags { font: 600 .8rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .wave { width: 100%; height: auto; display: block; }

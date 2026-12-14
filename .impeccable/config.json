@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-14T04:52:21.510Z",
+        "reason": "Paper background sampled from the reference image the user supplied for this tutorial style"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "music-player/lessons/*.html"
+        ],
+        "createdAt": "2026-12-14T04:52:21.533Z",
+        "reason": "Paper background sampled from the reference image the user supplied for this tutorial style"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "music-player/tools/*.html"
+        ],
+        "createdAt": "2026-12-14T04:52:21.554Z",
+        "reason": "Paper background sampled from the reference image the user supplied for this tutorial style"
+      }
+    ]
+  }
+}
